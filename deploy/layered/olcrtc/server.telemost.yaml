@@ -1,0 +1,14 @@
+# Слой 2/A: сервер olcRTC на NL-выходе. Комната — Яндекс.Телемост.
+# Подставить ссылку комнаты; ключ (64 hex) держать в olcrtc.key рядом (0600).
+mode: srv
+auth:
+  provider: telemost
+room:
+  id: "REPLACE_ME_TELEMOST_ROOM_URL"
+crypto:
+  key_file: ./olcrtc.key
+net:
+  transport: datachannel
+  dns: "1.1.1.1:53"
+lifecycle:
+  max_session_duration: 6h
