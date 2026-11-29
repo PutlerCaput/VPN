@@ -65,3 +65,53 @@ AGE-SECRET-KEY-*
 /restore-check/
 /de-rescue/
 **/docker-inspect*.json
+
+# Logs written outside logs/ (pytest, npm, systemd smoke runs).
+*.log
+npm-debug.log*
+
+# Local temporary and editor backup files.
+*.tmp
+*.bak
+*.orig
+*.rej
+*~
+*.swp
+*.swo
+
+# OS and IDE junk.
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+.history/
+
+# Secrets and credentials; keep committed examples only.
+*.key
+*.crt
+*.p12
+*.pfx
+id_rsa*
+/credentials*.json
+.env.*
+!.env.example
+
+# Python build and coverage artifacts.
+*.egg-info/
+.eggs/
+build/
+dist/
+.tox/
+coverage.xml
+.coverage.*
+
+# Node package-manager caches.
+.pnpm-store/
+.yarn/cache
+.cache/
+.parcel-cache/
+
+# Process and dump leftovers.
+*.pid
+*.seed
