@@ -186,7 +186,7 @@ def test_a_compose_file_without_the_secret_stops_before_anything_changes(
     "url",
     [
         "",
-        "http://45.138.157.65:8444",
+        "http://198.51.100.65:8444",
         "https://10.204.0.1:8444",
         "http://10.204.0.1",
         "http://10.204.0.1:8444/x",

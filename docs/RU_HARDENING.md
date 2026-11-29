@@ -60,7 +60,7 @@ INPUT policy DROP, наружу 22 и 80, подтверждено новым в
    проверено на заглушках iptables). `--revert` после подтверждения открывает INPUT и
    сохраняет это в `rules.v4`, чтобы перезагрузка не вернула файрвол.
    ```bash
-   R="ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no root@45.138.157.65"
+   R="ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no root@<RU-1_IP>"
    # Доставка: пока ветка не слита, на DE нет файла. Тогда текст `scripts/ru_firewall.sh`
    # вставляют в Termux: $R 'cat > /root/ru_firewall.sh && chmod 700 /root/ru_firewall.sh' <<'EOF' ... EOF
    # После слияния и `git pull` на DE: через телефон-реле
@@ -119,9 +119,9 @@ auditd дополнительно записывает, кто менял чув
 Команды (в Termux; файл попадает на RU шагом `prepare` сценария `db_cutover.sh`):
 
 ```bash
-ssh root@45.138.157.65 'bash /root/vpn-db-src/scripts/ru_integrity.sh'           # отчёт
-ssh root@45.138.157.65 'bash /root/vpn-db-src/scripts/ru_integrity.sh --apply'   # включить
-ssh root@45.138.157.65 'bash /usr/local/sbin/ru_integrity.sh --status'           # результат
+ssh root@<RU-1_IP> 'bash /root/vpn-db-src/scripts/ru_integrity.sh'           # отчёт
+ssh root@<RU-1_IP> 'bash /root/vpn-db-src/scripts/ru_integrity.sh --apply'   # включить
+ssh root@<RU-1_IP> 'bash /usr/local/sbin/ru_integrity.sh --status'           # результат
 ```
 
 Ответ одной строкой: `OK integrity: ...` или `WARN integrity: ...` с указанием, что
@@ -140,9 +140,9 @@ packages` без недавнего обновления означает, чт�
 Termux → DE → RU:
 
 ```bash
-ssh de 'git -C /root/vpn-src pull --ff-only >/dev/null && cat /root/vpn-src/scripts/ru_integrity.sh' | ssh root@45.138.157.65 'cat > /usr/local/sbin/ru_integrity.sh.new && grep -q RU_INTEGRITY_ON /usr/local/sbin/ru_integrity.sh.new && chmod 700 /usr/local/sbin/ru_integrity.sh.new && mv /usr/local/sbin/ru_integrity.sh.new /usr/local/sbin/ru_integrity.sh'
+ssh de 'git -C /root/vpn-src pull --ff-only >/dev/null && cat /root/vpn-src/scripts/ru_integrity.sh' | ssh root@<RU-1_IP> 'cat > /usr/local/sbin/ru_integrity.sh.new && grep -q RU_INTEGRITY_ON /usr/local/sbin/ru_integrity.sh.new && chmod 700 /usr/local/sbin/ru_integrity.sh.new && mv /usr/local/sbin/ru_integrity.sh.new /usr/local/sbin/ru_integrity.sh'
 ssh de 'sha256sum /root/vpn-src/scripts/ru_integrity.sh'
-ssh root@45.138.157.65 'sha256sum /usr/local/sbin/ru_integrity.sh'
+ssh root@<RU-1_IP> 'sha256sum /usr/local/sbin/ru_integrity.sh'
 ```
 
 Хеши должны совпасть. Затем `bash /usr/local/sbin/ru_integrity.sh --check` должен показать
@@ -158,11 +158,11 @@ Termux это ненадёжно: связь с телефона может об
 
 ```bash
 # проверка: юнит недельного таймера, низкий приоритет
-ssh root@45.138.157.65 'systemctl start --no-block vpn-integrity-check.service'
+ssh root@<RU-1_IP> 'systemctl start --no-block vpn-integrity-check.service'
 # принять новое состояние за базу
-ssh root@45.138.157.65 'systemd-run --unit=vpn-integrity-accept --collect --no-block -p Nice=19 -p IOSchedulingClass=idle /bin/bash /usr/local/sbin/ru_integrity.sh --accept'
+ssh root@<RU-1_IP> 'systemd-run --unit=vpn-integrity-accept --collect --no-block -p Nice=19 -p IOSchedulingClass=idle /bin/bash /usr/local/sbin/ru_integrity.sh --accept'
 # готово, когда is-active покажет inactive; затем
-ssh root@45.138.157.65 'systemctl is-active vpn-integrity-accept; journalctl -u vpn-integrity-accept --no-pager -n 6; /usr/local/sbin/ru_integrity.sh --status'
+ssh root@<RU-1_IP> 'systemctl is-active vpn-integrity-accept; journalctl -u vpn-integrity-accept --no-pager -n 6; /usr/local/sbin/ru_integrity.sh --status'
 ```
 
 Пока идёт `--accept`, `--status` показывает прежний итог. Идёт ли проверка, видно по

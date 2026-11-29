@@ -9,19 +9,19 @@
 
 | Что | Значение |
 |---|---|
-| Основной сервер `89.125.210.172` | Ubuntu 24.04.5, ядро 6.8, **1 vCPU** Xeon Skylake, **2 ГБ RAM** (+512 МБ swap, занято ~445 МБ), диск 15 ГБ, **свободно 2,9 ГБ (80%)** |
+| Основной сервер `<DE_IP>` | Ubuntu 24.04.5, ядро 6.8, **1 vCPU** Xeon Skylake, **2 ГБ RAM** (+512 МБ swap, занято ~445 МБ), диск 15 ГБ, **свободно 2,9 ГБ (80%)** |
 | Где он на самом деле | HOSTKEY (AS57043). Задержка 1,2 мс до Hetzner Helsinki и 24–35 мс до Нюрнберга/Фалькенштайна, три геобазы: **Хельсинки, Финляндия**, а не Германия |
 | Часовой пояс и hostname | `+0330`, hostname `cheburnetnash.com` (поменял установщик Hiddify) |
 | Marzban | `gozargah/marzban:v0.8.4`, Xray 24.12.31, `network_mode: host`, `/opt/marzban`, БД `/var/lib/marzban/db.sqlite3` |
 | Входы Marzban (Reality) | 2096 TCP (SNI www.apple.com), 2097 gRPC (dl.google.com), 2098 TCP-RU (vk.com), 2099 XHTTP (www.apple.com) |
 | Пользователи Marzban | 3: 2 активных, 1 отключённый; у каждого 1 VLESS id, flow `xtls-rprx-vision`; суммарно ~0,3 ГБ |
-| Hiddify Manager | **Уже установлен** нативно (systemd), версия 14.2.0, `/opt/hiddify-manager`. Запущен 15.11 около 19:35 по Хельсинки, SSH-сессия шла через туннель AmneziaWG (кто ставил — неизвестно). 1 пользователь (по умолчанию), домены: только IP и `89.125.210.172.sslip.io`, Reality SNI `www.wikipedia.org`. Включены почти все протоколы (vmess, trojan, hysteria, tuic, ssh, naive, mieru, anytls, snell, socks, WireGuard, Telegram-прокси). WARP выключен |
+| Hiddify Manager | **Уже установлен** нативно (systemd), версия 14.2.0, `/opt/hiddify-manager`. Запущен 15.11 около 19:35 по Хельсинки, SSH-сессия шла через туннель AmneziaWG (кто ставил — неизвестно). 1 пользователь (по умолчанию), домены: только IP и `<DE_IP>.sslip.io`, Reality SNI `www.wikipedia.org`. Включены почти все протоколы (vmess, trojan, hysteria, tuic, ssh, naive, mieru, anytls, snell, socks, WireGuard, Telegram-прокси). WARP выключен |
 | Порты Hiddify | `rpxy-l4` на **0.0.0.0:443** (TCP/UDP), haproxy на :80, панель 127.0.0.1:9000, MariaDB, Redis, xray и hiddify-core на внутренних портах |
 | **Конфликт 443** | `marzban-caddy` тоже слушает `*:443`. По IPv4 порт 443 теперь получает Hiddify: `https://app.cyberdefency.com` отдаёт чужой сертификат и страницу-заглушку Hiddify. **Mini App, сайт и всё, что идёт через `PUBLIC_BASE_URL`, по прямому адресу сломаны с момента установки Hiddify.** `sub.cyberdefency.com:8443` (Caddy → Marzban) работает |
 | Бот | `node-rental-bot-1`, образ `node-rental-bot:latest` от 14.11, собран из `/root/secure-node-bot/node-rental/node-rental` (копия без git, старый код на Marzban). Секреты в старом compose: `marzban_password` и другие. Режим polling. База — через шлюз `http://10.204.0.1:8444` на RU-сервере (WireGuard `wg-db`) |
 | AmneziaWG | `cyberdefency-awg` (UDP 39051, DNS-фильтр unbound без журнала запросов), `amnezia-awg2` (UDP 44877) — **не трогаем** |
 | Сайт | `node-rental-web-local-app-web-1` из `/root/vpn-src/deploy/web`, за Caddy (`127.0.0.1:18082`) |
-| RU-реле `45.138.157.65` | 868 МБ RAM. DNAT TCP 443/2087/8443 → :2096, 2083 → :2098, UDP 39051/44877; шлюз базы бота на 10.204.0.1:8444 |
+| RU-реле `<RU-1_IP>` | 868 МБ RAM. DNAT TCP 443/2087/8443 → :2096, 2083 → :2098, UDP 39051/44877; шлюз базы бота на 10.204.0.1:8444 |
 | Журналы посещений | Access-журнал Xray в Marzban и Hiddify в логах не найден (0 строк `accepted`), DNS-фильтр AWG запросы не пишет. Для Hiddify проверить ещё раз после настройки |
 | DNS-фильтр для VLESS | **Нет.** Сервер резолвит через 8.8.8.8/1.1.1.1; фильтр работает только для AmneziaWG. Тексты и оферта исправлены соответственно |
 | Подписка Hiddify | `https://<домен>/<user_proxy_path>/<uuid>/` сама определяет клиента по User-Agent: v2rayNG и Hiddify получают конфиг, браузер — страницу. Проверено на сервере для v2rayNG и Hiddify; NekoBox, Karing, OneXray, v2rayN не проверялись |
@@ -47,7 +47,7 @@
    - Выключить протоколы, которых нет в оферте: vmess, trojan, hysteria, tuic, ssh, naive, mieru, anytls, snell, socks, http-proxy, WireGuard Hiddify, Telegram-прокси. Оставить VLESS + Reality (TCP, gRPC) и XHTTP.
    - Reality: SNI как в Marzban (`www.apple.com`; для входа через RU — `vk.com`), свои ключи.
    - Явно отключить access-журнал (`log.access = none`) и проверить, что его нет.
-   - Создать админа для API, задать `proxy_path_admin`/`proxy_path_client`, домен для подписок (например `sub2.cyberdefency.com` → 89.125.210.172) с сертификатом.
+   - Создать админа для API, задать `proxy_path_admin`/`proxy_path_client`, домен для подписок (например `sub2.cyberdefency.com` → <DE_IP>) с сертификатом.
    - На RU-реле добавить **новый** DNAT, например TCP 2085 → :2443 (старые правила не трогаем).
    - Откат: восстановить бэкап Hiddify или `systemctl stop hiddify-*`; Marzban работает всё это время.
 2. **Тест** (нужен владелец с телефоном): тестовый пользователь Hiddify, подключение напрямую и через RU-реле, 2ip.ru показывает Финляндию, скорость, нет утечки DNS.
@@ -72,11 +72,11 @@
 ## Сертификаты панели и порт 80 (16 ноября 2026)
 
 Порт 80 на DE занимает Caddy (`/opt/caddy/Caddyfile`), поэтому Hiddify сам не мог
-пройти проверку ACME HTTP-01 для `89.125.210.172` (сертификат Let's Encrypt на IP живёт
-~6 дней) и `89.125.210.172.sslip.io`. В Caddyfile добавлен блок:
+пройти проверку ACME HTTP-01 для `<DE_IP>` (сертификат Let's Encrypt на IP живёт
+~6 дней) и `<DE_IP>.sslip.io`. В Caddyfile добавлен блок:
 
 ```
-http://89.125.210.172, http://89.125.210.172.sslip.io {
+http://<DE_IP>, http://<DE_IP>.sslip.io {
 	handle /.well-known/acme-challenge/* {
 		reverse_proxy 127.0.0.1:2080
 	}

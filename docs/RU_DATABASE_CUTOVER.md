@@ -113,7 +113,7 @@ bash ~/db_cutover.sh rollback
 
 | Сообщение | Что делать |
 |---|---|
-| `DE does not answer` или `RU does not answer` | Проверить `ssh de true` и `ssh root@45.138.157.65 true`. Если ключ защищён паролем, сначала `ssh-add` |
+| `DE does not answer` или `RU does not answer` | Проверить `ssh de true` и `ssh root@<RU-1_IP> true`. Если ключ защищён паролем, сначала `ssh-add` |
 | `the bot on DE is too old for the gateway` | Выполнить вторую команду из шага 0 |
 | `could not confirm the firewall` | Ничего. Через 10 минут повторить `prepare` |
 | `the servers do not see each other` | UDP 51820 с DE на RU не проходит: прислать вывод `bash ~/db_cutover.sh check` |
@@ -144,7 +144,7 @@ ssh de 'bash /root/vpn-src/scripts/update_bot.sh /root/vpn-src --apply'
 **Termux.** Положить токен в файл секрета на DE. Бот не перезапускается:
 
 ```
-ssh root@45.138.157.65 'cat /etc/vpn-db/secrets/db_gateway_token' | ssh de 'D=/root/secure-node-bot/node-rental/node-rental; (umask 077 && cat > "$D/secrets/db_gateway_token.txt.new") && chown 1000:1000 "$D/secrets/db_gateway_token.txt.new" && mv "$D/secrets/db_gateway_token.txt.new" "$D/secrets/db_gateway_token.txt" && wc -c < "$D/secrets/db_gateway_token.txt"'
+ssh root@<RU-1_IP> 'cat /etc/vpn-db/secrets/db_gateway_token' | ssh de 'D=/root/secure-node-bot/node-rental/node-rental; (umask 077 && cat > "$D/secrets/db_gateway_token.txt.new") && chown 1000:1000 "$D/secrets/db_gateway_token.txt.new" && mv "$D/secrets/db_gateway_token.txt.new" "$D/secrets/db_gateway_token.txt" && wc -c < "$D/secrets/db_gateway_token.txt"'
 ```
 
 Должно вывести `64`.
@@ -168,7 +168,7 @@ ssh de 'cd /root/secure-node-bot/node-rental/node-rental && cp docker-compose.ym
 **Termux.** Переключить бота на секрет. Токен убирается из `.env`, бот перезапускается:
 
 ```
-ssh root@45.138.157.65 'cat /etc/vpn-db/secrets/db_gateway_token' | ssh de 'bash /root/vpn-src/scripts/update_bot.sh --database-gateway http://10.204.0.1:8444'
+ssh root@<RU-1_IP> 'cat /etc/vpn-db/secrets/db_gateway_token' | ssh de 'bash /root/vpn-src/scripts/update_bot.sh --database-gateway http://10.204.0.1:8444'
 ```
 
 Должно закончиться строкой `DATABASE_GATEWAY_OK`. Если бот не поднялся, скрипт сам вернёт
@@ -261,9 +261,9 @@ bash ~/db_cutover.sh rotate-token cancel
 Вручную, если сценарий недоступен (те же три шага):
 
 ```
-ssh root@45.138.157.65 'bash /root/vpn-db-src/scripts/db_gateway_install.sh --rotate-token'
-ssh root@45.138.157.65 'cat /etc/vpn-db/secrets/db_gateway_token_next' | ssh de 'bash /root/vpn-src/scripts/update_bot.sh --database-gateway http://10.204.0.1:8444'
-ssh root@45.138.157.65 'bash /root/vpn-db-src/scripts/db_gateway_install.sh --finish-token-rotation'
+ssh root@<RU-1_IP> 'bash /root/vpn-db-src/scripts/db_gateway_install.sh --rotate-token'
+ssh root@<RU-1_IP> 'cat /etc/vpn-db/secrets/db_gateway_token_next' | ssh de 'bash /root/vpn-src/scripts/update_bot.sh --database-gateway http://10.204.0.1:8444'
+ssh root@<RU-1_IP> 'bash /root/vpn-db-src/scripts/db_gateway_install.sh --finish-token-rotation'
 ```
 
 Третья команда может ответить `DB_GATEWAY_TOKEN_NOT_YET` (код выхода 3): это значит «рано»,

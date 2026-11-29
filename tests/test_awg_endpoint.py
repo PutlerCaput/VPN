@@ -27,7 +27,7 @@ def env(tmp_path: Path) -> dict[str, str]:
     awg_dir.mkdir()
     (awg_dir / ".env").write_text(
         "AWG_PORT=39051\nAWG_SUBNET=10.67.0.0/24\n"
-        "AWG_ENDPOINT_HOST=89.125.210.172\nBOT_NETWORK=bot\n",
+        "AWG_ENDPOINT_HOST=198.51.100.172\nBOT_NETWORK=bot\n",
         encoding="utf-8",
     )
     bin_dir = tmp_path / "bin"
@@ -68,14 +68,14 @@ def endpoint(env: dict[str, str]) -> str:
 def test_without_arguments_it_only_shows(env: dict[str, str]) -> None:
     result = run(env)
     assert result.returncode == 0, result.stderr
-    assert "89.125.210.172:39051" in result.stdout
-    assert endpoint(env) == "89.125.210.172"
+    assert "198.51.100.172:39051" in result.stdout
+    assert endpoint(env) == "198.51.100.172"
 
 
 def test_set_switches_new_configs_to_the_relay(env: dict[str, str]) -> None:
-    result = run(env, "--set", "45.138.157.65")
+    result = run(env, "--set", "198.51.100.65")
     assert result.returncode == 0, result.stderr
-    assert endpoint(env) == "45.138.157.65"
+    assert endpoint(env) == "198.51.100.65"
     assert "AWG_ENDPOINT_OK" in result.stdout
     assert "compose -p cyberdefency-awg up -d" in Path(env["FAKE_LOG"]).read_text(
         encoding="utf-8"
@@ -84,13 +84,13 @@ def test_set_switches_new_configs_to_the_relay(env: dict[str, str]) -> None:
 
 def test_an_unhealthy_container_puts_the_old_address_back(env: dict[str, str]) -> None:
     env["FAKE_HEALTH"] = "unhealthy"
-    result = run(env, "--set", "45.138.157.65")
+    result = run(env, "--set", "198.51.100.65")
     assert result.returncode == 1
     assert "previous setting" in result.stderr
-    assert endpoint(env) == "89.125.210.172"
+    assert endpoint(env) == "198.51.100.172"
 
 
 def test_private_and_malformed_addresses_are_refused(env: dict[str, str]) -> None:
     assert run(env, "--set", "10.0.0.5").returncode == 1
     assert run(env, "--set", "bad host;rm").returncode == 1
-    assert endpoint(env) == "89.125.210.172"
+    assert endpoint(env) == "198.51.100.172"

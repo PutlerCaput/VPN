@@ -16,7 +16,7 @@ from services.yookassa import YooKassaClient, YooKassaError
 @pytest.mark.parametrize(
     "url",
     [
-        "http://45.138.157.65:3128",
+        "http://198.51.100.65:3128",
         "https://10.203.0.1:3128",
         "http://login:password@10.203.0.1:3128",
         "http://10.203.0.1",

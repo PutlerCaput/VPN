@@ -13,15 +13,15 @@
 # Refuses to run while any of the old services is still active: stage 1 first.
 set -euo pipefail
 
-RU_PUBLIC="${RU_PUBLIC:-45.138.157.65}"
-DE_PUBLIC="${DE_PUBLIC:-89.125.210.172}"
+RU_PUBLIC="${RU_PUBLIC:-198.51.100.65}"
+DE_PUBLIC="${DE_PUBLIC:-198.51.100.172}"
 ETC_DIR="${ETC_DIR:-/etc}"
 ROOT_HOME="${ROOT_HOME:-/root}"
 CONTAINER="${CONTAINER:-node-rental-bot-1}"
 EDGE="$ETC_DIR/node-payment-edge"
 OLD_TUNNEL="$ETC_DIR/wireguard/wg-payments.conf"
 # ufw rules that existed only for the relay (DE). The udp 51820 rule is NOT here.
-UFW_PATTERNS=('18081/tcp on wg-payments' '3128/tcp +ALLOW IN +45\.138\.157\.65')
+UFW_PATTERNS=('18081/tcp on wg-payments' '3128/tcp +ALLOW IN +198\.51\.100\.65')
 
 say() { printf '%s\n' "$*"; }
 stop() {

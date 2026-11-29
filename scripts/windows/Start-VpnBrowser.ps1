@@ -4,7 +4,7 @@
 param(
     [ValidateSet('Edge', 'Chrome')][string]$Browser = 'Edge',
     [ValidateRange(1, 65535)][int]$SocksPort = 10808,
-    [string]$ExpectedExitIp = '89.125.210.172'
+    [string]$ExpectedExitIp = ''
 )
 
 $ErrorActionPreference = 'Stop'

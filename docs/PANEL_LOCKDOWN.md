@@ -1,7 +1,7 @@
 # Закрыть панель Hiddify и отделить сайт от IP VPN
 
 Подготовлено 17 ноября 2026 года, **не применено**. Всё выполняет владелец вручную на DE
-(89.125.210.172). Зачем — `ARCHITECTURE.md`, раздел 5; `ANTI_CENSORSHIP_AUDIT.md`, п. 4.3
+(<DE_IP>). Зачем — `ARCHITECTURE.md`, раздел 5; `ANTI_CENSORSHIP_AUDIT.md`, п. 4.3
 и 5.3.
 
 ## 1. Что открыто сейчас (ничего не меняет)
@@ -93,7 +93,7 @@ grep -rn 'panel\.' /opt/hiddify-manager/Caddyfile /etc/caddy 2>/dev/null
 Доступ владельца:
 
 ```bash
-ssh -L 8443:127.0.0.1:8443 root@89.125.210.172
+ssh -L 8443:127.0.0.1:8443 root@<DE_IP>
 # в /etc/hosts компьютера: 127.0.0.1 panel.cyberdefency.com
 # браузер: https://panel.cyberdefency.com:8443/<admin proxy path>/
 ```
@@ -106,7 +106,7 @@ ssh -L 8443:127.0.0.1:8443 root@89.125.210.172
 
 ## 4. Сайт отдельно от IP VPN
 
-Сейчас `app.cyberdefency.com` указывает на 89.125.210.172 — тот же адрес, что выход VPN.
+Сейчас `app.cyberdefency.com` указывает на <DE_IP> — тот же адрес, что выход VPN.
 Блокировка домена сайта по IP задевает VPN, а адрес VPN виден любому, кто открыл сайт.
 
 Варианты (по возрастанию изоляции):

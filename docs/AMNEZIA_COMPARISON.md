@@ -70,14 +70,14 @@ AmneziaVPN — это в первую очередь **приложение**: �
 Команды — в PowerShell на ПК.
 
 ```powershell
-ssh root@89.125.210.172 'bash /root/vpn-update/*/scripts/install_awg.sh /root/vpn-update/*'
+ssh root@<DE_IP> 'bash /root/vpn-update/*/scripts/install_awg.sh /root/vpn-update/*'
 ```
 
 Только проверка: найдёт сеть бота, публичный адрес, проверит, что UDP 39051
 свободен, и покажет существующие контейнеры Amnezia — их не трогает. Затем:
 
 ```powershell
-ssh root@89.125.210.172 'bash /root/vpn-update/*/scripts/install_awg.sh /root/vpn-update/* --apply'
+ssh root@<DE_IP> 'bash /root/vpn-update/*/scripts/install_awg.sh /root/vpn-update/* --apply'
 ```
 
 Ожидаемо: `AWG_RUNNING`, `BOT_CAN_REACH_AGENT`, `AWG_INSTALL_OK`. Если у

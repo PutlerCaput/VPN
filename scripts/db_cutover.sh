@@ -29,13 +29,13 @@
 set -euo pipefail
 
 DE="${DE_SSH:-de}"
-RU="${RU_SSH:-root@45.138.157.65}"
+RU="${RU_SSH:-root@198.51.100.65}"
 DE_SRC="${DE_SRC:-/root/vpn-src}"
 RU_SRC="${RU_SRC:-/root/vpn-db-src}"
 RU_DATA="${RU_DATA:-/var/lib/vpn-db}"
 RU_SECRETS="${RU_SECRETS:-/etc/vpn-db/secrets}"
 RU_FIREWALL="${RU_FIREWALL:-/root/ru_firewall.sh}"
-RU_PUBLIC="${RU_PUBLIC:-45.138.157.65}"
+RU_PUBLIC="${RU_PUBLIC:-198.51.100.65}"
 BACKUP_ENV_DE="${BACKUP_ENV_DE:-/etc/node-backup.env}"
 CONTAINER="${CONTAINER:-node-rental-bot-1}"
 GATEWAY_URL="${GATEWAY_URL:-http://10.204.0.1:8444}"

@@ -88,7 +88,7 @@ Cloudflare всё равно видит и обрабатывает запрос
 4. При создании маршрута Tunnel Cloudflare добавит целевую CNAME-запись вида
    `<UUID>.cfargotunnel.com` со статусом **Proxied**. Используйте ID вашего
    Tunnel, а не пример из документа. Не создавайте вместо неё A-запись на
-   `45.138.157.65`; исходный RU IP не должен публиковаться через DNS `pay`.
+   `<RU-1_IP>`; исходный RU IP не должен публиковаться через DNS `pay`.
 5. Для hostname `pay` в **Caching → Cache Rules** задайте bypass cache для всего
    хоста. WAF не должен требовать cookie, JavaScript challenge или browser
    challenge на `/yookassa/webhook`. Не выключайте WAF для остальной зоны.

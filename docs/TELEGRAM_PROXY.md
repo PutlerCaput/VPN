@@ -10,7 +10,7 @@
 Через сервер вне РФ достаёт (проверено 7 ноября 2026: код 302 за 0.97 с).
 Прокси на сервере вне РФ пускает только `api.telegram.org:443` и только с IP RU-сервера.
 
-Адреса в примерах: DE-сервер `89.125.210.172`, RU-сервер `45.138.157.65`.
+Адреса в примерах: DE-сервер `<DE_IP>`, RU-сервер `<RU-1_IP>`.
 Если адрес другой, поправьте его в `squid.conf`, в правиле `ufw` и в `.env` бота.
 
 ## 1. Сервер вне РФ
@@ -24,7 +24,7 @@ apt-get install -y squid
 ```
 # CONNECT только к api.telegram.org:443 и только с IP RU-бота
 http_port 3128
-acl ru_bot src 45.138.157.65/32
+acl ru_bot src <RU-1_IP>/32
 acl telegram_api dstdomain api.telegram.org
 acl ssl_port port 443
 acl connect_method method CONNECT
@@ -44,14 +44,14 @@ squid -k parse && systemctl restart squid
 Файрвол: порт 3128 открыт только для RU-сервера:
 
 ```bash
-ufw allow from 45.138.157.65 to any port 3128 proto tcp
+ufw allow from <RU-1_IP> to any port 3128 proto tcp
 ufw status verbose    # по умолчанию входящие должны быть закрыты (deny incoming)
 ```
 
 ## 2. Проверка с RU-сервера
 
 ```bash
-curl -x http://89.125.210.172:3128 -s -o /dev/null -w '%{http_code} %{time_total}s\n' --max-time 15 https://api.telegram.org/
+curl -x http://<DE_IP>:3128 -s -o /dev/null -w '%{http_code} %{time_total}s\n' --max-time 15 https://api.telegram.org/
 ```
 
 Ожидаемо: код `302` (как в SSH-тесте). С любого другого адреса порт должен быть закрыт.
@@ -61,7 +61,7 @@ curl -x http://89.125.210.172:3128 -s -o /dev/null -w '%{http_code} %{time_total
 В `.env` (или через скрипт обновления):
 
 ```bash
-bash scripts/update_bot.sh --set TELEGRAM_PROXY_URL=http://89.125.210.172:3128
+bash scripts/update_bot.sh --set TELEGRAM_PROXY_URL=http://<DE_IP>:3128
 bash scripts/update_bot.sh --doctor    # строка «Telegram answers as @…» — уже через прокси
 ```
 

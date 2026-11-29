@@ -166,7 +166,7 @@ production описан в [runbook миграции](FOUR_NODE_MIGRATION_2026-1
   ваш ключ уже на сервере; папка `D:\backups` должна существовать):
 
   ```powershell
-  scp root@89.125.210.172:/root/server-backups/backup-*.tar.gz.age D:\backups\
+  scp root@<DE_IP>:/root/server-backups/backup-*.tar.gz.age D:\backups\
   ```
 
   Из Termux:

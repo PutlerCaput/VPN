@@ -5,21 +5,21 @@
 > **16 ноября 2026: Marzban удалён, VLESS работает на Hiddify Manager (DE:2443).** Входы
 > Marzban на DE:2096–2099 и шаги ниже, где они настраиваются, — история. Сейчас RU
 > пробрасывает TCP 443, 2087, 8443, 2083 и 2085 на `10.205.0.2:2443` (DE внутри
-> туннеля `wg-vpn`, с 16.11.2026), UDP 36099 — на `89.125.210.172:36099`; см. разделы
+> туннеля `wg-vpn`, с 16.11.2026), UDP 36099 — на `<DE_IP>:36099`; см. разделы
 > «Проброс VLESS на RU» и «Туннель wg-vpn». AmneziaWG (UDP 39051 и 44877) не менялся.
 
 ## Как было
 
 Опись 14 ноября (`scripts/entry_inventory.py`, вывод владельца): один вход Xray, VLESS + TCP +
 REALITY на DE:2096, маскировка `www.apple.com`. RU пробрасывает на него порты 443, 2087 и 8443
-(DNAT). В подписке один адрес, `45.138.157.65:443`. Порт 2096 на DE открыт только для RU.
+(DNAT). В подписке один адрес, `<RU-1_IP>:443`. Порт 2096 на DE открыт только для RU.
 Отдельно работает AmneziaWG напрямую в Германию.
 
 Это один путь: если заблокируют адрес RU, VLESS у клиента пропадает целиком.
 
 ## Шаг 1: прямой вход в Германию (тот же вход, второй адрес)
 
-В подписку добавляется второй адрес того же входа: `89.125.210.172:2096`. Ключи, пользователи и
+В подписку добавляется второй адрес того же входа: `<DE_IP>:2096`. Ключи, пользователи и
 настройки Xray не меняются, VPN не перезапускается. Клиент получает адрес при следующем
 обновлении подписки и может переключиться на него, если первый не отвечает. Заблокируют RU —
 работает DE; заблокируют зарубежные адреса — работает RU.
@@ -41,16 +41,16 @@ docker exec -i node-rental-bot-1 python3 - < /root/vpn-src/scripts/vpn_entries.p
 
 ```bash
 ufw allow 2096/tcp comment 'VLESS direct entry'
-docker exec -i node-rental-bot-1 python3 - --add 89.125.210.172:2096 < /root/vpn-src/scripts/vpn_entries.py
+docker exec -i node-rental-bot-1 python3 - --add <DE_IP>:2096 < /root/vpn-src/scripts/vpn_entries.py
 ```
 
-Ожидается `VPN_ENTRIES_OK: add 89.125.210.172:2096`. Скрипт копирует маскировку и остальные
+Ожидается `VPN_ENTRIES_OK: add <DE_IP>:2096`. Скрипт копирует маскировку и остальные
 настройки первого адреса и меняет только адрес и порт. Повторный запуск ничего не меняет.
 
 Откат:
 
 ```bash
-docker exec -i node-rental-bot-1 python3 - --remove 89.125.210.172:2096 < /root/vpn-src/scripts/vpn_entries.py
+docker exec -i node-rental-bot-1 python3 - --remove <DE_IP>:2096 < /root/vpn-src/scripts/vpn_entries.py
 ufw delete allow 2096/tcp
 ```
 
@@ -64,7 +64,7 @@ ufw delete allow 2096/tcp
 Пробник умеет мерить весь путь TLS с именем маскировки. Добавить оба адреса так (Termux):
 
 ```
-bash ~/vpn-probe-src/install_probe.sh --site https://app.cyberdefency.com --entry 45.138.157.65:443:www.apple.com --entry 89.125.210.172:2096:www.apple.com
+bash ~/vpn-probe-src/install_probe.sh --site https://app.cyberdefency.com --entry <RU-1_IP>:443:www.apple.com --entry <DE_IP>:2096:www.apple.com
 ```
 
 `ok` у обоих значит, что из этой сети доходит рукопожатие REALITY до каждого входа.
@@ -171,8 +171,8 @@ Hiddify Manager). Обычный остаётся: у одних операто�
 подозрительно.
 
 ```bash
-docker exec -i node-rental-bot-1 python3 - --fragment-copy 45.138.157.65:443 < /root/vpn-src/scripts/vpn_entries.py
-# убрать: --fragment-remove 45.138.157.65:443
+docker exec -i node-rental-bot-1 python3 - --fragment-copy <RU-1_IP>:443 < /root/vpn-src/scripts/vpn_entries.py
+# убрать: --fragment-remove <RU-1_IP>:443
 ```
 
 ## Отпечаток клиента
@@ -201,15 +201,15 @@ docker exec -i node-rental-bot-1 python3 - --fingerprint chrome < /root/vpn-src/
 
 1. RU (скрипт берётся с DE, где лежит подписанный выпуск):
    ```
-   ssh de-ru 'cat /root/vpn-src/scripts/ru_awg_relay.sh' | ssh root@45.138.157.65 'bash -s -- --check'
-   ssh de-ru 'cat /root/vpn-src/scripts/ru_awg_relay.sh' | ssh root@45.138.157.65 'bash -s -- --apply'
+   ssh de-ru 'cat /root/vpn-src/scripts/ru_awg_relay.sh' | ssh root@<RU-1_IP> 'bash -s -- --check'
+   ssh de-ru 'cat /root/vpn-src/scripts/ru_awg_relay.sh' | ssh root@<RU-1_IP> 'bash -s -- --apply'
    ```
    Ожидается `RU_AWG_RELAY_OK`. Добавляются только DNAT и MASQUERADE для UDP 39051 и два
    разрешения в FORWARD; правила сохраняются (`netfilter-persistent save`). Входящий файрвол
    RU (`ru_firewall.sh`) не меняется. Убрать: тот же скрипт с `--remove`.
 2. DE: новые конфиги получают адрес RU:
    ```
-   bash /root/vpn-src/scripts/awg_endpoint.sh --set 45.138.157.65
+   bash /root/vpn-src/scripts/awg_endpoint.sh --set <RU-1_IP>
    ```
    AmneziaWG перезапускается один раз; если контейнер не поднимется, прежний адрес
    возвращается сам. Посмотреть текущий адрес: тот же скрипт без аргументов.
@@ -229,11 +229,11 @@ Hiddify Manager. Так правила стоят на сервере сейча
 - nat POSTROUTING: MASQUERADE для TCP 2443 на `10.205.0.2`, выход `wg-vpn`
 - mangle FORWARD: `TCPMSS --clamp-mss-to-pmtu` на SYN, чтобы большие пакеты не
   зависали в мобильных сетях
-- nat PREROUTING: UDP 36099 → `89.125.210.172:36099` (Hiddify: Hysteria2 с
+- nat PREROUTING: UDP 36099 → `<DE_IP>:36099` (Hiddify: Hysteria2 с
   обфускацией Salamander) и MASQUERADE для него. Это вход для мобильных сетей,
   где режут TCP/TLS, но пропускают UDP (16.11.2026). Порт можно сменить через
   `HY2_PORT`; порты AmneziaWG (39051, 44877) скрипт не примет.
-- nat PREROUTING: UDP 443 → `89.125.210.172:36099` — запасной порт Hysteria2
+- nat PREROUTING: UDP 443 → `<DE_IP>:36099` — запасной порт Hysteria2
   (16.11.2026). Для фильтра это выглядит как QUIC/HTTP/3, который обычно пропускают.
   MASQUERADE для 36099 покрывает и его. В подписке пока не объявлен (для этого нужна
   правка Hiddify); вручную в клиенте можно сменить порт 36099 на 443. Отключить:
@@ -243,7 +243,7 @@ Hiddify Manager. Так правила стоят на сервере сейча
   (Hysteria2, AmneziaWG и TCP-вход держат записи conntrack). `CONNTRACK_MAX` меняет число.
 
 Старые правила Marzban (→ `:2096` и `:2098` и их MASQUERADE) и прямые TCP-пробросы на
-`89.125.210.172:2443` по открытому интернету `--apply` убирает сам,
+`<DE_IP>:2443` по открытому интернету `--apply` убирает сам,
 уже после того, как новые на месте, так что проброс не пропадает ни на секунду.
 `--check` показывает их строками `obsolete:`. Перед любым изменением скрипт сохраняет
 текущие правила (`iptables-save`) в `/etc/iptables/rules.v4.before-ru-vless-relay-<время>`;
@@ -262,8 +262,8 @@ Hiddify Manager. Так правила стоят на сервере сейча
 Скрипт берётся с DE, где лежит подписанный выпуск:
 
 ```
-ssh de-ru 'cat /root/vpn-src/scripts/ru_vless_relay.sh' | ssh root@45.138.157.65 'bash -s -- --check'
-ssh de-ru 'cat /root/vpn-src/scripts/ru_vless_relay.sh' | ssh root@45.138.157.65 'bash -s -- --apply'
+ssh de-ru 'cat /root/vpn-src/scripts/ru_vless_relay.sh' | ssh root@<RU-1_IP> 'bash -s -- --check'
+ssh de-ru 'cat /root/vpn-src/scripts/ru_vless_relay.sh' | ssh root@<RU-1_IP> 'bash -s -- --apply'
 ```
 
 Ожидается `RU_VLESS_RELAY_OK`.
@@ -292,7 +292,7 @@ Hysteria2 (UDP 36099) и AmneziaWG идут мимо туннеля, как ра
 ```
 umask 077; cd /etc/wireguard; wg genkey > wg-vpn.key; wg pubkey < wg-vpn.key > wg-vpn.pub
 # wg-vpn.conf: Address, ListenPort, MTU 1420, PostUp как выше; [Peer] PublicKey другой
-# стороны, AllowedIPs = адрес другой стороны /32; на DE ещё Endpoint = 45.138.157.65:51821
+# стороны, AllowedIPs = адрес другой стороны /32; на DE ещё Endpoint = <RU-1_IP>:51821
 # и PersistentKeepalive = 25
 systemctl enable --now wg-quick@wg-vpn
 ```
@@ -326,7 +326,7 @@ RU:443/udp — 8/8, ~85 Мбит/с; с RU напрямую на DE:36099 — 8/
 На RU, как и на DE, включаются BBR и fq — `scripts/net_tuning.sh`:
 
 ```
-ssh de-ru 'cat /root/vpn-src/scripts/net_tuning.sh' | ssh root@45.138.157.65 'bash -s -- --apply'
+ssh de-ru 'cat /root/vpn-src/scripts/net_tuning.sh' | ssh root@<RU-1_IP> 'bash -s -- --apply'
 ```
 
 `bash scripts/net_tuning.sh --check` только печатает текущие значения.
@@ -371,7 +371,7 @@ ssh de-ru 'cat /root/vpn-src/scripts/ru_firewall.sh' | ssh root@RU2 'DB_TUNNEL_P
 AmneziaWG через RU-2 — по желанию, `scripts/ru_awg_relay.sh` (раздел «AmneziaWG через RU»).
 
 **3. На DE** при закрытом ufw (`scripts/de_lockdown.sh`) добавить RU-2:
-`RU_PEER="45.138.157.65 RU2" TUNNEL_IF="wg-vpn wg-vpn2" bash de_lockdown.sh` (отчёт), затем
+`RU_PEER="<RU-1_IP> RU2" TUNNEL_IF="wg-vpn wg-vpn2" bash de_lockdown.sh` (отчёт), затем
 `--apply`. Пока ufw выключен (INPUT ACCEPT), ничего не нужно.
 
 **4. В подписку** — существующим `scripts/vpn_entries.py`. Сначала опись: какие теги и
@@ -391,8 +391,8 @@ RU-2: адрес `RU2:36099` добавляется так же, если в о�
 **5. С шардированием** (`docs/ARCHITECTURE.md`, раздел 4) RU-1 и RU-2 — разные сегменты:
 
 ```
-ENTRY_SEGMENTS={"ru-a":["45.138.157.65"],"ru-b":["RU2"]}
-ENTRY_SHARED_HOSTS=["89.125.210.172"]
+ENTRY_SEGMENTS={"ru-a":["<RU-1_IP>"],"ru-b":["RU2"]}
+ENTRY_SHARED_HOSTS=["<DE_IP>"]
 ```
 
 Без шардирования каждый пользователь получает оба адреса.

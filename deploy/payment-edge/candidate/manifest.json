@@ -8,8 +8,8 @@
   "api_allowlist": [
     "api.yookassa.ru:443"
   ],
-  "ru_public_ip_expected": "45.138.157.65",
-  "de_public_ip_expected": "89.125.210.172",
+  "ru_public_ip_expected": "<RU-1_IP>",
+  "de_public_ip_expected": "<DE_IP>",
   "cloudflare": {
     "hostname": "pay.cyberdefency.com",
     "origin_service": "http://127.0.0.1:18080",

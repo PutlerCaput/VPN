@@ -58,10 +58,10 @@ exit 0
 }
 UFW_RULES = """22/tcp                     ALLOW IN    Anywhere
 443/tcp                    ALLOW IN    Anywhere
-45.138.157.65 51820/udp    ALLOW OUT   Anywhere
+198.51.100.65 51820/udp    ALLOW OUT   Anywhere
 18081/tcp on wg-payments   ALLOW IN    10.203.0.1
-3128/tcp                   ALLOW IN    45.138.157.65
-2096/tcp                   ALLOW IN    45.138.157.65
+3128/tcp                   ALLOW IN    198.51.100.65
+2096/tcp                   ALLOW IN    198.51.100.65
 """
 
 
@@ -98,7 +98,7 @@ class Box:
             "T": str(tmp),
             "ETC_DIR": str(self.etc),
             "ROOT_HOME": str(self.home),
-            "FAKE_ADDR": "89.125.210.172",
+            "FAKE_ADDR": "198.51.100.172",
         }
 
     def run(self, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
@@ -120,7 +120,7 @@ def box(tmp_path: Path) -> Box:
     return Box(tmp_path)
 
 
-RU = {"FAKE_ADDR": "45.138.157.65"}
+RU = {"FAKE_ADDR": "198.51.100.65"}
 
 
 def test_report_lists_what_is_left_and_removes_nothing(box: Box) -> None:
@@ -144,7 +144,7 @@ def test_de_loses_the_relay_and_keeps_the_database_tunnel(box: Box) -> None:
     assert "18081" not in rules
     assert "3128" not in rules
     # The database tunnel's rule and everything else stay.
-    assert "45.138.157.65 51820/udp    ALLOW OUT" in rules
+    assert "198.51.100.65 51820/udp    ALLOW OUT" in rules
     assert rules.count("\n") == 4
     assert not box.old_tunnel.exists()
     assert box.db_tunnel.read_text().endswith("PrivateKey = current\n")

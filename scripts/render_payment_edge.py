@@ -25,7 +25,13 @@ def private_ip(value: str) -> str:
     return str(address)
 
 
-def render(domain: str, ru_ip: str, de_ip: str) -> dict[str, str]:
+def render(
+    domain: str,
+    ru_ip: str,
+    de_ip: str,
+    ru_public_ip: str = "<RU-1_IP>",
+    de_public_ip: str = "<DE_IP>",
+) -> dict[str, str]:
     domain = domain.lower()
     if not DOMAIN_RE.fullmatch(domain):
         raise ValueError("domain must be an ASCII hostname without scheme or path")
@@ -227,8 +233,8 @@ YOOKASSA_PROXY_URL=http://{ru_ip}:3128
         "de_private_ip": de_ip,
         "wireguard_interface": "wg-payments",
         "api_allowlist": ["api.yookassa.ru:443"],
-        "ru_public_ip_expected": "45.138.157.65",
-        "de_public_ip_expected": "89.125.210.172",
+        "ru_public_ip_expected": ru_public_ip,
+        "de_public_ip_expected": de_public_ip,
         "cloudflare": {
             "hostname": domain,
             "origin_service": "http://127.0.0.1:18080",
@@ -276,9 +282,17 @@ def main() -> None:
     parser.add_argument("--domain", required=True)
     parser.add_argument("--ru-link-ip", required=True)
     parser.add_argument("--de-link-ip", required=True)
+    parser.add_argument("--ru-public-ip", default="<RU-1_IP>")
+    parser.add_argument("--de-public-ip", default="<DE_IP>")
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
-    files = render(args.domain, args.ru_link_ip, args.de_link_ip)
+    files = render(
+        args.domain,
+        args.ru_link_ip,
+        args.de_link_ip,
+        args.ru_public_ip,
+        args.de_public_ip,
+    )
     write_bundle(args.output_dir, files)
     print(f"PAYMENT_EDGE_PREPARED={args.output_dir}")
     print("No production changes, DNS updates, keys or certificates were created.")
