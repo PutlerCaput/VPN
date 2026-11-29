@@ -76,7 +76,7 @@ def rules(env: dict[str, str]) -> list[str]:
     return list(json.loads(Path(env["FAKE_STATE"]).read_text(encoding="utf-8")))
 
 
-DE = "89.125.210.172"
+DE = "198.51.100.172"
 EXPECTED = [
     f"nat|PREROUTING|-p udp --dport 39051 -j DNAT --to-destination {DE}:39051",
     f"nat|POSTROUTING|-d {DE} -p udp --dport 39051 -j MASQUERADE",

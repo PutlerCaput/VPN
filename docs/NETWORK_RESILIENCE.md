@@ -6,8 +6,8 @@
 ## Что известно о действующей схеме
 
 ```text
-Windows / VLESS → RU 45.138.157.65:443 → DE 89.125.210.172:2096 → Интернет
-Android / AmneziaWG → DE 89.125.210.172:49484 UDP → Интернет
+Windows / VLESS → RU <RU-1_IP>:443 → DE <DE_IP>:2096 → Интернет
+Android / AmneziaWG → DE <DE_IP>:49484 UDP → Интернет
 ```
 
 Первая цепочка следует из переданных правил DNAT; адрес, фактически выбранный
@@ -27,8 +27,8 @@ AmneziaWG, ЮKassa или Telegram. Он не создаёт дополните�
 ## Целевая схема, выбранная владельцем
 
 ```text
-VPN exit и бот: DE 89.125.210.172
-Клиенты VLESS сейчас: RU 45.138.157.65:443 → DE:2096 (DNAT, сохраняется)
+VPN exit и бот: DE <DE_IP>
+Клиенты VLESS сейчас: RU <RU-1_IP>:443 → DE:2096 (DNAT, сохраняется)
 Android AmneziaWG: DE:49484/UDP
 Платёжный API: DE бот → WireGuard → RU Squid → TLS → api.yookassa.ru
 Уведомление: не используется (с 7 ноября 2026), см. ниже

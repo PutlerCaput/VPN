@@ -4,7 +4,7 @@
 # Runs ON THE RU SERVER. Without the repository there, pipe it from DE:
 #
 #   ssh de-ru 'cat /root/vpn-src/scripts/ru_awg_relay.sh' \
-#     | ssh root@45.138.157.65 'bash -s -- --check'
+#     | ssh root@198.51.100.65 'bash -s -- --check'
 #
 #   --check  [PORT]   what is there now; changes nothing
 #   --apply  [PORT]   forward UDP PORT to DE:PORT and save the rules
@@ -15,10 +15,10 @@
 # PREROUTING/POSTROUTING and two FORWARD accepts for this one port. The INPUT
 # firewall of ru_firewall.sh is not touched. Nothing secret is printed.
 # After --apply, clients use it only with a config whose Endpoint is the RU
-# address: on DE, scripts/awg_endpoint.sh --set 45.138.157.65.
+# address: on DE, scripts/awg_endpoint.sh --set 198.51.100.65.
 set -euo pipefail
 
-DE_IP="${DE_IP:-89.125.210.172}"
+DE_IP="${DE_IP:-198.51.100.172}"
 IPT="${IPTABLES_BIN:-iptables}"
 SYSCTL="${SYSCTL_BIN:-sysctl}"
 SS="${SS_BIN:-ss}"
@@ -98,7 +98,7 @@ case "$MODE" in
     "$SAVE" save >/dev/null 2>&1 || stop "rules are active but not saved: run $SAVE save"
     show
     say "RU_AWG_RELAY_OK: UDP $PORT -> $DE_IP:$PORT ($added rules added, saved)"
-    say "Next, on DE: bash /root/vpn-src/scripts/awg_endpoint.sh --set 45.138.157.65"
+    say "Next, on DE: bash /root/vpn-src/scripts/awg_endpoint.sh --set 198.51.100.65"
     ;;
   --remove)
     removed=0

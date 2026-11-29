@@ -81,7 +81,7 @@ def rules(env: dict[str, str]) -> list[str]:
     return list(json.loads(Path(env["FAKE_STATE"]).read_text(encoding="utf-8")))
 
 
-DE = "89.125.210.172"
+DE = "198.51.100.172"
 TUN = "10.205.0.2"  # DE inside the wg-vpn tunnel
 EXPECTED = [
     f"nat|PREROUTING|-p tcp --dport 443 -j DNAT --to-destination {TUN}:2443",

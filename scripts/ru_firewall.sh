@@ -21,7 +21,7 @@ ALLOW_TCP="22 80"                        # inbound TCP ports open to everyone
 # The database gateway (docs/RU_DATABASE_PLAN.md, section 11). Only the DE server may
 # open the WireGuard tunnel, and the gateway port is reachable only inside the tunnel.
 # DB_TUNNEL_PEER= (empty) leaves both rules out.
-DB_TUNNEL_PEER="${DB_TUNNEL_PEER-89.125.210.172}"
+DB_TUNNEL_PEER="${DB_TUNNEL_PEER-198.51.100.172}"
 DB_TUNNEL_PORT="${DB_TUNNEL_PORT:-51820}"
 DB_TUNNEL_IF="${DB_TUNNEL_IF:-wg-db}"
 DB_GATEWAY_PEER="${DB_GATEWAY_PEER:-10.204.0.2}"
@@ -29,7 +29,7 @@ DB_GATEWAY_PORT="${DB_GATEWAY_PORT:-8444}"
 # The VPN tunnel (wg-vpn, 16.11.2026): client TCP from RU reaches DE through it
 # (scripts/ru_vless_relay.sh). Only the DE server may open it. VPN_TUNNEL_PEER=
 # (empty) leaves the rule out.
-VPN_TUNNEL_PEER="${VPN_TUNNEL_PEER-89.125.210.172}"
+VPN_TUNNEL_PEER="${VPN_TUNNEL_PEER-198.51.100.172}"
 VPN_TUNNEL_PORT="${VPN_TUNNEL_PORT:-51821}"
 ETC_DIR="${ETC_DIR:-/etc}"
 RULES="${RULES:-$ETC_DIR/iptables/rules.v4}"

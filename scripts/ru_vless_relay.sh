@@ -4,7 +4,7 @@
 # from DE:
 #
 #   ssh de-ru 'cat /root/vpn-src/scripts/ru_vless_relay.sh' \
-#     | ssh root@45.138.157.65 'bash -s -- --check'
+#     | ssh root@198.51.100.65 'bash -s -- --check'
 #
 #   --check    what is there now; changes nothing
 #   --apply    put the forwarding in place, drop the obsolete forwards (Marzban,
@@ -40,7 +40,7 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-DE_IP="${DE_IP:-89.125.210.172}"
+DE_IP="${DE_IP:-198.51.100.172}"
 DE_PORT="${DE_PORT:-2443}"
 HY2_PORT="${HY2_PORT:-36099}"
 HY2_BACKUP_PORT="${HY2_BACKUP_PORT-443}"

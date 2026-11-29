@@ -203,4 +203,4 @@ bash ru_vless_relay.sh --check
 - Hiddify domain types: https://hiddify.com/manager/domain-worker-cdn-and-tunneling/Domain-types-and-how-to-register-them/
 - Hiddify latest stable and supported OS: https://hiddify.com/manager/
 - Cloudflare Workers pricing/limits (optional): https://developers.cloudflare.com/workers/platform/pricing/ and https://developers.cloudflare.com/workers/platform/limits/
-- RU-1 current BGP references: https://ipinfo.io/ips/45.138.157.0/24 and https://www.browserscan.net/ip-range/AS33993/45.138.157.0/24
+- RU-1 current BGP references: https://ipinfo.io/ips/<RU-1_SUBNET> and https://www.browserscan.net/ip-range/AS33993/<RU-1_SUBNET>

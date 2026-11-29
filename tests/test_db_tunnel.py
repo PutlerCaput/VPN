@@ -67,7 +67,7 @@ class Box:
             "PATH": f"{bin_dir}:{os.environ['PATH']}",
             "WG_DIR": str(self.wg_dir),
             "CALLS": str(self.calls),
-            "FAKE_ADDRS": "eth0=45.138.157.65",
+            "FAKE_ADDRS": "eth0=198.51.100.65",
             "FAKE_LINK": "down",
             "FAKE_HANDSHAKE": "",
             "FAKE_UDP": "",
@@ -96,7 +96,7 @@ def box(tmp_path: Path) -> Box:
     return Box(tmp_path)
 
 
-DE = {"FAKE_ADDRS": "eth0=89.125.210.172 docker0=172.17.0.1"}
+DE = {"FAKE_ADDRS": "eth0=198.51.100.172 docker0=172.17.0.1"}
 
 
 def test_report_changes_nothing(box: Box) -> None:
@@ -115,7 +115,7 @@ def test_it_knows_which_server_it_is(box: Box) -> None:
     assert stranger.returncode == 1
     assert "DB_TUNNEL_STOPPED" in stranger.stderr
     # A look-alike address is not this server.
-    assert box.run(FAKE_ADDRS="eth0=45.138.157.6").returncode == 1
+    assert box.run(FAKE_ADDRS="eth0=198.51.100.6").returncode == 1
 
 
 def test_key_is_made_once_and_only_the_public_half_is_shown(box: Box) -> None:
@@ -157,7 +157,7 @@ def test_de_dials_out_and_keeps_the_tunnel_alive(box: Box) -> None:
     assert "Address = 10.204.0.2/30" in config
     assert "ListenPort" not in config
     assert "AllowedIPs = 10.204.0.1/32" in config
-    assert "Endpoint = 45.138.157.65:51820" in config
+    assert "Endpoint = 198.51.100.65:51820" in config
     assert "PersistentKeepalive = 25" in config
 
 
@@ -168,7 +168,7 @@ def test_de_dials_out_and_keeps_the_tunnel_alive(box: Box) -> None:
         (OTHER + "x", {}, "not a WireGuard public key"),
         (f"{OTHER}; reboot", {}, "not a WireGuard public key"),
         (PUBLIC, {}, "own key"),
-        (OTHER, {"FAKE_ADDRS": "eth0=45.138.157.65 wg-old=10.204.0.9"}, "already used"),
+        (OTHER, {"FAKE_ADDRS": "eth0=198.51.100.65 wg-old=10.204.0.9"}, "already used"),
         (OTHER, {"FAKE_UDP": "51820"}, "already taken"),
     ],
 )
@@ -194,7 +194,7 @@ def test_its_own_address_and_port_do_not_block_a_restart(box: Box) -> None:
     result = box.run(
         "--up",
         OTHER,
-        FAKE_ADDRS="eth0=45.138.157.65 wg-db=10.204.0.1",
+        FAKE_ADDRS="eth0=198.51.100.65 wg-db=10.204.0.1",
         FAKE_UDP="51820",
         FAKE_LINK="up",
     )

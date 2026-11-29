@@ -86,7 +86,7 @@ bash scripts/update_bot.sh --doctor
 
 ## Шаг 5. Вывести туннель на RU-сервере
 
-На **RU-сервере** (45.138.157.65):
+На **RU-сервере** (<RU-1_IP>):
 
 ```bash
 cloudflared service uninstall
@@ -103,10 +103,10 @@ VPN-вход на RU (DNAT 443) и WireGuard/Squid для запросов к AP
 2. Cloudflare → `cyberdefency.com` → DNS: удалите запись `pay` (CNAME на
    `…cfargotunnel.com`). Ошибочными считаются только записи, у которых `.com`
    в полном имени стоит дважды, например `app.cyberdefency.com.com`.
-   **Не удаляйте** `app` (A → `89.125.210.172`, DNS only): на нём работают
+   **Не удаляйте** `app` (A → `<DE_IP>`, DNS only): на нём работают
    Mini App, оферта и политика. Не трогайте `panel`, `sub`, корень `@`, `www`
    и почтовые записи. Если `app` удалили, создайте её заново: тип `A`, имя
-   `app`, адрес `89.125.210.172`, Proxy status **DNS only**, TTL Auto.
+   `app`, адрес `<DE_IP>`, Proxy status **DNS only**, TTL Auto.
 3. Кабинет ЮKassa → Интеграция → HTTP-уведомления: удалите адрес
    `https://pay.cyberdefency.com/yookassa/webhook` или снимите все события.
 

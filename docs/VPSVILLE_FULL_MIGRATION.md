@@ -22,8 +22,8 @@ AS204916 и AS59504 зарегистрированы на одну органи�
 
 ## Текущая система по последним эксплуатационным записям
 
-- RU: RUVDS, Ubuntu 24.04, 1 GB RAM, 20 GB disk, публичный IP 45.138.157.65. Российский VPN relay (DNAT TCP 443/2087/8443 на DE), WireGuard DB tunnel и SQLCipher database gateway. После миграции БД на RU рабочая база и gateway находятся на RU.
-- DE: HOSTKEY, Ubuntu 24.04.5, публичный IP 89.125.210.172. Здесь работают Telegram-бот, web/PWA/TMA, Hiddify Manager, Xray и Caddy. Hiddify Manager указан в эксплуатационном снимке как v0.8.4; фактическую версию повторно проверить непосредственно перед копированием.
+- RU: RUVDS, Ubuntu 24.04, 1 GB RAM, 20 GB disk, публичный IP <RU-1_IP>. Российский VPN relay (DNAT TCP 443/2087/8443 на DE), WireGuard DB tunnel и SQLCipher database gateway. После миграции БД на RU рабочая база и gateway находятся на RU.
+- DE: HOSTKEY, Ubuntu 24.04.5, публичный IP <DE_IP>. Здесь работают Telegram-бот, web/PWA/TMA, Hiddify Manager, Xray и Caddy. Hiddify Manager указан в эксплуатационном снимке как v0.8.4; фактическую версию повторно проверить непосредственно перед копированием.
 - AmneziaWG \`amnezia-awg2\` на DE в старой инвентаризации обозначен как личный профиль владельца, а не абонентский сервер. Его переносить только если владелец продолжает им пользоваться. Его конфигурация не включена в стандартный backup проекта.
 
 Эти сведения взяты из \`docs/DEPLOYMENT_STATE.md\`, \`docs/WEB_DEPLOYMENT.md\`, \`docs/RU_DATABASE_CUTOVER.md\` и \`docs/BACKUPS.md\`; это исторический снимок, перед миграцией требуется свежая read-only инвентаризация.

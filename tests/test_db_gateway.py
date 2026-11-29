@@ -801,7 +801,7 @@ def test_private_hosts(host: str) -> None:
     [
         "0.0.0.0",  # noqa: S104
         "::",
-        "45.138.157.65",
+        "198.51.100.65",
         "172.32.0.1",
         "169.254.1.1",
         "100.64.0.1",
@@ -834,7 +834,7 @@ def test_gateway_urls_accepted(url: str, normalised: str) -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        "http://45.138.157.65:8444",
+        "http://198.51.100.65:8444",
         "http://db.example.com:8444",
         "http://10.204.0.1",
         "http://0.0.0.0:8444",
@@ -876,7 +876,7 @@ def test_bot_settings_refuse_plain_http_to_a_public_address(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("DB_GATEWAY_TOKEN", GATEWAY_TOKEN)
-    monkeypatch.setenv("DATABASE_URL", "http://45.138.157.65:8444")
+    monkeypatch.setenv("DATABASE_URL", "http://198.51.100.65:8444")
     with pytest.raises(ValidationError, match="loopback or private"):
         Settings(_env_file=None)  # type: ignore[call-arg]
 
@@ -981,7 +981,7 @@ def test_gateway_settings(monkeypatch: pytest.MonkeyPatch) -> None:
         {"DB_GATEWAY_TOKEN": "short", "DB_GATEWAY_HOST": "10.204.0.1"},
         {"DB_GATEWAY_TOKEN": GATEWAY_TOKEN},
         {"DB_GATEWAY_TOKEN": GATEWAY_TOKEN, "DB_GATEWAY_HOST": "0.0.0.0"},  # noqa: S104
-        {"DB_GATEWAY_TOKEN": GATEWAY_TOKEN, "DB_GATEWAY_HOST": "45.138.157.65"},
+        {"DB_GATEWAY_TOKEN": GATEWAY_TOKEN, "DB_GATEWAY_HOST": "198.51.100.65"},
         {"DB_GATEWAY_TOKEN": GATEWAY_TOKEN, "DB_GATEWAY_HOST": "localhost"},
         {
             "DB_GATEWAY_TOKEN": GATEWAY_TOKEN,

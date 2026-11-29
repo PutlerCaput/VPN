@@ -3,7 +3,7 @@
 #
 #   bash awg_endpoint.sh                 the address new configs get now
 #   bash awg_endpoint.sh --set HOST      new configs get HOST (the RU relay:
-#                                        45.138.157.65); AWG restarts once
+#                                        198.51.100.65); AWG restarts once
 #
 # The port stays the same. Keys, devices and the bot are not changed. Configs
 # already handed out keep the old address until the subscriber takes a new one

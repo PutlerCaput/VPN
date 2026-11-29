@@ -45,7 +45,7 @@ shift
 echo "$target: $*" >> "$T/ssh.log"
 case "$target" in
   de) side=de ;;
-  root@45.138.157.65) side=ru ;;
+  root@198.51.100.65) side=ru ;;
   *) echo "ssh: unknown host $target" >&2; exit 255 ;;
 esac
 [[ "$FAKE_DOWN" == "$side" ]] && { echo "ssh: connect to host: timed out" >&2; exit 255; }
@@ -77,7 +77,7 @@ if [[ "$1" == link ]]; then
   [[ -f "$SIDE_DIR/tunnel-up" ]]
   exit
 fi
-[[ "$me" == de ]] && public=89.125.210.172 || public=45.138.157.65
+[[ "$me" == de ]] && public=198.51.100.172 || public=198.51.100.65
 echo "2: eth0    inet $public/24 scope global eth0"
 # The tunnel address the gateway listens on (loopback in this rehearsal).
 [[ "$me" == ru && -f "$SIDE_DIR/tunnel-up" ]] && echo "7: wg-db    inet 127.0.0.1/30 scope global wg-db"
@@ -326,7 +326,7 @@ class Rehearsal:
     def on_ru(self, command: str, **env: str) -> subprocess.CompletedProcess[str]:
         """A command on the RU sandbox, as the phone's ssh would run it."""
         return subprocess.run(  # noqa: S603
-            ["ssh", "root@45.138.157.65", command],  # noqa: S607
+            ["ssh", "root@198.51.100.65", command],  # noqa: S607
             env={**self.env, **env},
             capture_output=True,
             text=True,
@@ -376,7 +376,7 @@ def test_the_whole_move_and_the_way_back(lab: Rehearsal) -> None:
     assert "Private" not in prepared.stdout + (lab.tmp / "ssh.log").read_text()
     # The RU firewall admits the tunnel from DE only, and the change was confirmed.
     rules = (lab.tmp / "ru" / "input.rules").read_text()
-    assert "-p udp -s 89.125.210.172 --dport 51820 -j ACCEPT" in rules
+    assert "-p udp -s 198.51.100.172 --dport 51820 -j ACCEPT" in rules
     assert "-i wg-db -p tcp -s 10.204.0.2" in rules
     assert (lab.tmp / "ru" / "input.policy").read_text().strip() == "DROP"
     assert (lab.ru_root / "etc" / "iptables" / "rules.v4").exists()

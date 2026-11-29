@@ -24,7 +24,7 @@ on Google Play», то есть приложения Termux:API на телеф�
   Тип сети `mobile` прежняя версия ставила для любого ответа, где нет «Wi-Fi подключён», а
   оператор не определился (`unknown`).
 - Сайт: `/healthz` — 200 (всего 567 мс).
-- Точки входа `45.138.157.65:443`, `:2087`, `:8443`: соединение принято (157–181 мс), TLS
+- Точки входа `<RU-1_IP>:443`, `:2087`, `:8443`: соединение принято (157–181 мс), TLS
   завершается (около 406–425 мс), ответ HTTP 400 (так точка входа отвечает на обычный запрос
   без нашего клиента).
 - `api.telegram.org` и `t.me`: `timeout` за 10 с при `tcp_ms` 0, то есть соединение даже не
@@ -50,9 +50,9 @@ JSON, больше не считается типом сети; вызовы Ter
 | `control:connectivitycheck.gstatic.com` | 14 | 0 | 301 мс |
 | `control:ya.ru` | 14 | 0 | 374 мс |
 | `site` | 14 | 0 | 567 мс |
-| `entry:45.138.157.65:443` | 14 | 0 | 519 мс |
-| `entry:45.138.157.65:2087` | 14 | 0 | 519 мс |
-| `entry:45.138.157.65:8443` | 13 | 1 (`timeout`) | 541 мс |
+| `entry:<RU-1_IP>:443` | 14 | 0 | 519 мс |
+| `entry:<RU-1_IP>:2087` | 14 | 0 | 519 мс |
+| `entry:<RU-1_IP>:8443` | 13 | 1 (`timeout`) | 541 мс |
 | `telegram:api.telegram.org`, `telegram:t.me`, `telegram:telegram.org`, `telegram:oauth.telegram.org` | 0 | 14 у каждого (`timeout`) | |
 
 Наше отвечает; единственный отказ точки входа `:8443` — один запуск из 14 (оповещение требует
@@ -198,7 +198,7 @@ Security → Dependabot.
 **Этап 2 (отчёты, ничего не удалено).**
 - DE: к удалению `/etc/node-payment-edge`, `/etc/wireguard/wg-payments.conf`,
   `node-payment-backend.service`, пакет `squid`, два правила ufw (`18081/tcp on wg-payments`
-  и `3128/tcp` с 45.138.157.65).
+  и `3128/tcp` с <RU-1_IP>).
 - RU: `/etc/node-payment-edge`, `wg-payments.conf`, `node-payment-proxy.service`,
   `/etc/nginx/pay-callback.conf.retired`, `/root/ru3128.txt`, пакет `squid`.
 - Строк `IN USE` нет ни на одном сервере: старая цепочка не запущена, бот не настроен на
@@ -227,7 +227,7 @@ Security → Dependabot.
 | 4 | Перенести базу (тихий час) | `bash ~/db_cutover.sh switch` | `CUTOVER_DONE` |
 | 5 | Включить запись сведений о подключениях | `bash ~/db_cutover.sh connection-log on` | `CUTOVER_CONNECTION_LOG on` |
 | 6 | Контроль целостности RU | `RU_HARDENING.md`, раздел про антивирус | `RU_INTEGRITY_ON` |
-| 7 | Этап 2 вывода платёжной цепочки (не раньше 12 ноября, только когда `ssh de true` отвечает) | `ssh de 'bash /root/vpn-src/scripts/retire_payment_edge.sh --apply'`, затем `ssh root@45.138.157.65 'bash /root/retire_payment_edge.sh --apply'`. Файл на RU кладётся отчётным блоком из чата и не зависит от шага 3 | `RETIRE_DONE (de)`, `RETIRE_DONE (ru)` |
+| 7 | Этап 2 вывода платёжной цепочки (не раньше 12 ноября, только когда `ssh de true` отвечает) | `ssh de 'bash /root/vpn-src/scripts/retire_payment_edge.sh --apply'`, затем `ssh root@<RU-1_IP> 'bash /root/retire_payment_edge.sh --apply'`. Файл на RU кладётся отчётным блоком из чата и не зависит от шага 3 | `RETIRE_DONE (de)`, `RETIRE_DONE (ru)` |
 | 8 | Проверка | `ssh de 'bash /root/vpn-src/scripts/update_bot.sh --doctor'`, `bash ~/db_cutover.sh status` | `DOCTOR: … 0 problems` |
 
 Порядок важен для шагов 1–5: запись сведений о подключениях (шаг 5) включается только
@@ -252,7 +252,7 @@ Security → Dependabot.
   из `50-cloud-init.conf`, `maxauthtries 6`) и nginx 80 (страница по умолчанию). После
   этапа 1 (ниже) UDP 51820 и squid на RU больше не слушают; `127.0.0.1:18080` закрывается
   вместе с перенесённым `pay-callback.conf`.
-- **Вход VPN:** DNAT TCP 443, 2087, 8443 → `89.125.210.172:2096` и MASQUERADE. До
+- **Вход VPN:** DNAT TCP 443, 2087, 8443 → `<DE_IP>:2096` и MASQUERADE. До
   10 ноября в `/etc/iptables/rules.v4` был только DNAT 443; теперь сохранены все три
   (копия `rules.v4.bak-20261110`), `netfilter-persistent` включён, `ip_forward=1` в
   `/etc/sysctl.conf`. Политики iptables ACCEPT: файрвола нет.
@@ -341,7 +341,7 @@ Security → Dependabot.
 не считать локальную очистку удалением из хранилища или отзывом в ЮKassa.
 Состояние ключей и конфигурации на VPS не проверено и не изменялось.
 
-## Германия — 89.125.210.172
+## Германия — <DE_IP>
 
 - Ubuntu 24.04.5, x86_64, RAM 1.9 GiB; последний известный свободный диск 5.9 GiB.
 - Hiddify Manager v0.8.4, Xray TCP/2096; UFW разрешает этот порт с российского relay.

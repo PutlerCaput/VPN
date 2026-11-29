@@ -88,7 +88,7 @@ sha256sum ~/vpn-probe-src/vpn_probe.sh ~/vpn-probe-src/install_probe.sh
 она заменяет задание и настройки, журнал остаётся.
 
 ```
-bash ~/vpn-probe-src/install_probe.sh --site https://app.cyberdefency.com --entry 45.138.157.65:443 --entry 45.138.157.65:2087 --entry 45.138.157.65:8443
+bash ~/vpn-probe-src/install_probe.sh --site https://app.cyberdefency.com --entry <RU-1_IP>:443 --entry <RU-1_IP>:2087 --entry <RU-1_IP>:8443
 ```
 
 Если тип сети в журнале `unknown`, а телефон всегда на мобильной сети (отдельный телефон с
@@ -148,7 +148,7 @@ bash ~/vpn-probe/vpn_probe.sh loop-stop
 сделать.
 
 Если точка входа отвечает под именем сервера (например, REALITY с известным именем), можно
-указать его третьим полем: `--entry 45.138.157.65:443:имя.сайта`. Тогда измеряется весь путь TLS.
+указать его третьим полем: `--entry <RU-1_IP>:443:имя.сайта`. Тогда измеряется весь путь TLS.
 Перед именем всегда стоит IP-адрес.
 
 ## Как смотреть

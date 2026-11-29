@@ -84,7 +84,7 @@ def box(tmp_path: Path) -> Box:
 def test_report_changes_nothing(box: Box) -> None:
     result = box.run()
     assert result.returncode == 0
-    assert "udp 51820 only from 89.125.210.172" in result.stdout
+    assert "udp 51820 only from 198.51.100.172" in result.stdout
     assert "tcp 8444 only on wg-db from 10.204.0.2" in result.stdout
     assert result.stdout.rstrip().endswith("RU_FIREWALL_REPORT_DONE")
     assert box.log() == []
@@ -118,7 +118,7 @@ def test_apply_touches_only_input_and_flips_the_policy_last(box: Box) -> None:
 def test_the_database_tunnel_is_admitted_from_de_only(box: Box) -> None:
     box.run("--apply")
     rules = box.rules_set()
-    assert "-A INPUT -p udp -s 89.125.210.172 --dport 51820 -j ACCEPT" in rules
+    assert "-A INPUT -p udp -s 198.51.100.172 --dport 51820 -j ACCEPT" in rules
     assert (
         "-A INPUT -i wg-db -p tcp -s 10.204.0.2 --dport 8444 "
         "-m conntrack --ctstate NEW -j ACCEPT"
@@ -137,10 +137,10 @@ def test_the_tunnel_rules_can_be_left_out(box: Box) -> None:
 
 
 def test_the_vpn_tunnel_is_admitted_from_de_only(box: Box) -> None:
-    assert "VPN tunnel: udp 51821 only from 89.125.210.172" in box.run().stdout
+    assert "VPN tunnel: udp 51821 only from 198.51.100.172" in box.run().stdout
     box.run("--apply")
     rules = box.rules_set()
-    assert "-A INPUT -p udp -s 89.125.210.172 --dport 51821 -j ACCEPT" in rules
+    assert "-A INPUT -p udp -s 198.51.100.172 --dport 51821 -j ACCEPT" in rules
     assert not any("--dport 51821" in rule and "-s " not in rule for rule in rules)
     assert rules[-1] == "-P INPUT DROP"
 

@@ -280,7 +280,7 @@ class Settings(BaseSettings):
     # Needs config_delivery=subscription and at least one segment.
     entry_sharding_enabled: bool = False
     # JSON: segment name -> entry hosts (IP or domain), for example
-    # {"ru-a": ["45.138.157.65"], "ru-b": ["203.0.113.20"]}.
+    # {"ru-a": ["198.51.100.65"], "ru-b": ["203.0.113.20"]}.
     entry_segments: dict[str, list[str]] = Field(default_factory=dict)
     # Hosts every segment gets (for example the direct exit address).
     entry_shared_hosts: list[str] = Field(default_factory=list)

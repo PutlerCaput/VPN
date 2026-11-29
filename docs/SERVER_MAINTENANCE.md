@@ -60,7 +60,7 @@
    ```bash
    cat > ~/.ssh/config <<'EOF'
    Host de
-       HostName 89.125.210.172
+       HostName <DE_IP>
        User root
        ServerAliveInterval 30
        ServerAliveCountMax 4
@@ -249,7 +249,7 @@ tmux attach -t update
 не пустил, и через 10 минут всё вернётся само. Консоль хостинга держите открытой.
 
 ```bash
-R="ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no root@45.138.157.65"
+R="ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no root@<RU-1_IP>"
 ssh de 'cat /root/vpn-src/scripts/ssh_hardening.sh' | $R 'cat > /root/ssh_hardening.sh && chmod 700 /root/ssh_hardening.sh'
 $R 'bash /root/ssh_hardening.sh'                    # отчёт, ничего не меняет
 $R 'bash /root/ssh_hardening.sh --apply' && $R 'bash /root/ssh_hardening.sh --confirm'

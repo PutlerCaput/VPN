@@ -71,7 +71,7 @@ def test_report_changes_nothing(tmp_path: Path) -> None:
         "ufw allow 36099/udp",
         "ufw allow 2443/tcp",
         "ufw allow 8443/tcp",
-        "ufw allow proto udp from 45.138.157.65 to any",
+        "ufw allow proto udp from 198.51.100.65 to any",
         "ufw default allow routed",
         "ufw allow in on wg-vpn",
     ):
@@ -119,7 +119,7 @@ def test_failed_rule_reverts(tmp_path: Path) -> None:
 
 def test_second_ru_entry(tmp_path: Path) -> None:
     env = _box(tmp_path)
-    env["RU_PEER"] = "45.138.157.65 198.51.100.20"
+    env["RU_PEER"] = "198.51.100.65 198.51.100.20"
     env["TUNNEL_IF"] = "wg-vpn wg-vpn2"
     out = _run(env).stdout
     assert "ufw allow proto udp from 198.51.100.20 to any" in out

@@ -30,8 +30,8 @@ set -euo pipefail
 ALLOW_TCP="${ALLOW_TCP-80 443 8443 2443}"
 ALLOW_UDP="${ALLOW_UDP-36099 39051 44877}"
 # RU relays and their tunnel interfaces, space separated (a second RU entry:
-# RU_PEER="45.138.157.65 <RU-2>" TUNNEL_IF="wg-vpn wg-vpn2").
-RU_PEER="${RU_PEER-45.138.157.65}"
+# RU_PEER="198.51.100.65 <RU-2>" TUNNEL_IF="wg-vpn wg-vpn2").
+RU_PEER="${RU_PEER-198.51.100.65}"
 TUNNEL_IF="${TUNNEL_IF-wg-vpn}"
 # Extra addresses allowed to everything (an admin's fixed IP), space separated.
 ADMIN_IPS="${ADMIN_IPS-}"
