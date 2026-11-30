@@ -210,3 +210,25 @@ Hysteria2, conntrack 65536). Документ описывает, как сер�
    (`update_bot.sh --set ...`), разослать пользователям новую ссылку (бот выдаёт её в
    «Подключить»), через 1–2 недели закрыть прямой адрес подписки Hiddify.
 6. Сайт за CDN или на отдельный сервер (`PANEL_LOCKDOWN.md`, раздел 3).
+
+## 9. DPI-устойчивость: новые модули (2026-12-01)
+
+Добавлены независимые модули; текущую схему они не меняют и на серверах не включены.
+
+- **`deploy/transports/`** — генератор мультипротокольного бандла на выходной узел:
+  VLESS+REALITY+Vision (443/TCP, ротация uTLS-отпечатков), Trojan+WS (8443/TCP, за
+  CDN), Hysteria2 (443/UDP, sing-box). SNI-ротация задаётся списком в инвентаре.
+  Проверка: `pytest tests/test_transports_generate.py`; на узле — `xray run -test` и
+  `sing-box check` (`deploy/transports/README.md`).
+- **`services/failover/`** — ML-детектор (`EwmaDetector` + опциональный
+  `IsolationForestDetector`) по метрикам `rst/loss/tls_timeout/sni_throttle` и
+  `Rotator` с кулдауном; `apply_fn` инжектится (в проде — API Hiddify +
+  `sync-configs`). Проверка: `pytest tests/test_failover.py`.
+- **`client/`** — лёгкий клиент: ядро подписки/фейловера (ES-модули, `node --test`),
+  минимальный UI и каркас Tauri (`client/src-tauri`, сборка требует Rust).
+- **`landing/`** — отдельный FastAPI-сервис: лендинг, `/api/plans`, `/api/payments`
+  (платёж — через инжектированный адаптер YooKassa). Проверка:
+  `pytest tests/test_landing.py`.
+
+Инвентарь и адреса узлов в Git не коммитятся (`AGENTS.md`). Развёртывание модулей
+на серверах — по отдельному подтверждению владельца.

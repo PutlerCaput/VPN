@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VPN — подписка</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 antialiased">
+    <header class="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
+      <span class="text-lg font-semibold tracking-tight">VPN</span>
+      <a href="#plans" class="text-sm text-slate-400 hover:text-slate-200">Тарифы</a>
+    </header>
+
+    <main class="mx-auto max-w-5xl px-6">
+      <section class="py-16 text-center">
+        <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">
+          Интернет без ограничений
+        </h1>
+        <p class="mx-auto mt-4 max-w-2xl text-slate-400">
+          Быстрый и устойчивый к блокировкам VPN. Оплата картой или по СБП,
+          доступ сразу после оплаты.
+        </p>
+        <a
+          href="#plans"
+          class="mt-8 inline-block rounded-xl bg-indigo-500 px-6 py-3 font-semibold text-white hover:bg-indigo-400"
+          >Выбрать тариф</a
+        >
+      </section>
+
+      <section id="plans" class="grid gap-4 pb-20 sm:grid-cols-2 lg:grid-cols-4" aria-live="polite">
+        <p id="load" class="col-span-full text-center text-slate-500">Загрузка тарифов…</p>
+      </section>
+    </main>
+
+    <script>
+      const labels = { 1: "месяц", 2: "месяца", 3: "месяца", 4: "месяца", 6: "месяцев", 12: "месяцев" };
+      const plural = (n) => labels[n] ?? "месяцев";
+
+      async function loadPlans() {
+        const target = document.getElementById("plans");
+        try {
+          const response = await fetch("/api/plans");
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const plans = await response.json();
+          target.innerHTML = "";
+          for (const plan of plans) {
+            const card = document.createElement("article");
+            card.className =
+              "rounded-2xl border border-slate-800 bg-slate-900/60 p-5 flex flex-col gap-3";
+            card.innerHTML = `
+              <div>
+                <div class="text-sm text-slate-400">${plan.title}</div>
+                <div class="mt-1 text-2xl font-bold">${plan.price_rub} ₽</div>
+                <div class="text-sm text-slate-500">${plan.months} ${plural(plan.months)}</div>
+              </div>
+              <button class="mt-auto rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold hover:bg-indigo-400"
+                data-tier="${plan.tier}" data-months="${plan.months}">Купить</button>`;
+            card.querySelector("button").addEventListener("click", buy);
+            target.append(card);
+          }
+        } catch (error) {
+          target.innerHTML = `<p class="col-span-full text-center text-rose-400">Тарифы недоступны: ${error.message}</p>`;
+        }
+      }
+
+      async function buy(event) {
+        const button = event.currentTarget;
+        button.disabled = true;
+        button.textContent = "Создаём платёж…";
+        try {
+          const response = await fetch("/api/payments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tier: button.dataset.tier,
+              months: Number(button.dataset.months),
+            }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+          window.location.href = data.confirmation_url;
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = "Купить";
+          alert(`Ошибка оплаты: ${error.message}`);
+        }
+      }
+
+      loadPlans();
+    </script>
+  </body>
+</html>

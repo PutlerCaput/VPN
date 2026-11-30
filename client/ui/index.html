@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VPN — connect</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0f14;
+        --panel: #141a22;
+        --line: #253040;
+        --text: #e6edf3;
+        --muted: #8b98a5;
+        --accent: #3fb950;
+        --danger: #f85149;
+        --primary: #1f6feb;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        width: min(560px, 92vw);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px;
+        display: grid;
+        gap: 16px;
+      }
+      h1 { margin: 0; font-size: 20px; }
+      .row { display: flex; gap: 8px; }
+      input {
+        flex: 1;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #0d131a;
+        color: var(--text);
+      }
+      button {
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--primary);
+        color: #fff;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:disabled { opacity: 0.5; cursor: default; }
+      button.secondary { background: transparent; }
+      #status { color: var(--muted); min-height: 1.5em; }
+      #status.ok { color: var(--accent); }
+      #status.err { color: var(--danger); }
+      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      li.active { border-color: var(--accent); }
+      .meta { color: var(--muted); font-size: 13px; }
+      .badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #1b2430;
+        color: var(--muted);
+      }
+      .actions { display: flex; gap: 8px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>VPN</h1>
+      <div class="row">
+        <input id="sub" placeholder="https://…/subscription" autocomplete="off" />
+        <button id="load">Загрузить</button>
+      </div>
+      <div id="status">Вставьте ссылку подписки и нажмите «Загрузить».</div>
+      <ul id="list"></ul>
+      <div class="row">
+        <button id="connect" disabled>Подключиться</button>
+        <button id="next" class="secondary" disabled>Следующий транспорт</button>
+      </div>
+    </main>
+
+    <script type="module">
+      import { orderForFailover, parseSubscription } from "../core/subscription.mjs";
+      import { FailoverRunner } from "../core/failover.mjs";
+
+      const status = document.getElementById("status");
+      const list = document.getElementById("list");
+      const connect = document.getElementById("connect");
+      const next = document.getElementById("next");
+      let runner = null;
+
+      /** The Tauri shell injects ``window.__TAURI__``; the browser keeps a mock. */
+      const tauriInvoke = window.__TAURI__?.core?.invoke;
+      const bridge = window.__vpn ?? {
+        async connect(config) {
+          if (tauriInvoke) {
+            await tauriInvoke("connect", { config: JSON.stringify(config) });
+            return true;
+          }
+          // No sidecar in a plain browser: accept REALITY to demo the flow.
+          return config.core === "reality";
+        },
+      };
+
+      function setStatus(text, kind = "") {
+        status.textContent = text;
+        status.className = kind;
+      }
+
+      function render(configs) {
+        list.innerHTML = "";
+        configs.forEach((config) => {
+          const li = document.createElement("li");
+          li.dataset.raw = config.raw;
+          const title = config.name || `${config.host}:${config.port}`;
+          li.innerHTML =
+            `<div><div>${title}</div>` +
+            `<div class="meta">${config.host}:${config.port}</div></div>` +
+            `<span class="badge">${config.core}</span>`;
+          list.append(li);
+        });
+      }
+
+      function markActive(config) {
+        for (const li of list.children) {
+          li.classList.toggle("active", li.dataset.raw === config?.raw);
+        }
+      }
+
+      document.getElementById("load").addEventListener("click", async () => {
+        const url = document.getElementById("sub").value.trim();
+        if (!url) return setStatus("Укажите ссылку подписки.", "err");
+        setStatus("Загрузка подписки…");
+        try {
+          const response = await fetch(url, { cache: "no-store" });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const configs = orderForFailover(parseSubscription(await response.text()));
+          if (configs.length === 0) throw new Error("в подписке нет конфигураций");
+          render(configs);
+          runner = new FailoverRunner(configs, (config) => bridge.connect(config), {
+            onEvent: (event) => {
+              if (event.type === "connected") {
+                markActive(event.config);
+                setStatus(`Подключено: ${event.config.core}`, "ok");
+              } else if (event.type === "failed" || event.type === "error") {
+                setStatus(`Не удалось через ${event.config?.core}, пробуем следующий…`);
+              }
+            },
+          });
+          connect.disabled = false;
+          next.disabled = true;
+          setStatus(`Загружено конфигураций: ${configs.length}`);
+        } catch (error) {
+          setStatus(`Ошибка подписки: ${error.message}`, "err");
+        }
+      });
+
+      connect.addEventListener("click", async () => {
+        if (!runner) return;
+        setStatus("Подключение…");
+        const chosen = await runner.connect();
+        if (!chosen) return setStatus("Ни один транспорт не поднялся.", "err");
+        connect.disabled = true;
+        next.disabled = false;
+      });
+
+      next.addEventListener("click", async () => {
+        if (!runner) return;
+        setStatus("Переключение транспорта…");
+        const chosen = await runner.switchToNext();
+        if (!chosen) setStatus("Другие транспорты недоступны.", "err");
+      });
+    </script>
+  </body>
+</html>
