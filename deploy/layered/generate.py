@@ -263,8 +263,8 @@ def build_links(
         raw_link(inv.nl1, 8443, inv.cover_main, raw, "L0 NL1 raw 8443 ios"),
         xhttp_link(inv.ru1, 443, inv.cover_main, path, xhttp, "L0 RU1 xhttp 443"),
         raw_link(inv.ru1, 8443, inv.cover_main, raw, "L0 RU1 raw 8443 ios"),
-        raw_link(inv.ru2, 443, inv.cover_ru, ru, "L1 RU2 ru-cover 443"),
-        raw_link(inv.nl2, 443, inv.cover_ru, ru, "L1 NL2 ru-cover 443"),
+        xhttp_link(inv.ru2, 443, inv.cover_ru, path, ru, "L1 RU2 xhttp 443"),
+        xhttp_link(inv.nl2, 443, inv.cover_ru, path, ru, "L1 NL2 xhttp 443"),
     ]
 
 
@@ -300,6 +300,7 @@ def render(
         "nl2-config.json.in",
         {
             "COVER_RU": inv.cover_ru,
+            "PATH_XHTTP": path,
             "UUID_RU": ru.user_id,
             "PRIV_RU": ru.private,
             "SID_RU": ru.short_id,
@@ -339,7 +340,7 @@ def render(
                 "PRIVATE: never upload this directory to GitHub or a chat.\n"
                 "Nothing here is installed or validated against real servers.\n"
                 "NL-1: 443 XHTTP+REALITY (no flow) and 8443 raw+REALITY+Vision.\n"
-                "NL-2: 443 raw+REALITY+Vision under the Russian cover name.\n"
+                "NL-2: 443 XHTTP+REALITY under the Russian cover name.\n"
                 "RU-1 forwards raw TCP to NL-1:443 and NL-1:8443.\n"
                 "RU-2 forwards raw TCP to NL-2:443.\n"
                 "RU nodes never decrypt traffic: REALITY ends on NL nodes.\n"
