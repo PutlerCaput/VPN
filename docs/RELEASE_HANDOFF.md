@@ -81,7 +81,7 @@ USDT остаётся вне обычного меню, доступен по з
    В ЮKassa уведомление `payment.succeeded` направляется на
    `https://pay.cyberdefency.com/yookassa/webhook`. Последняя внешняя проверка
    ранее получила 521. Новая проверка получает 403 / Cloudflare 1010:
-   [исправление Browser Integrity Check](PAYMENT_WEBHOOK_CLOUDFLARE.md).
+   исправление Browser Integrity Check.
    Исправление серверной цепочки здесь не подтверждено.
 8. **Приёмка оплаты.** Создать счёт из бота, оплатить тестовым способом ЮKassa,
    сверить `succeeded/paid` у провайдера, одну запись paid в БД и выдачу доступа

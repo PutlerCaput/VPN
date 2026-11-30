@@ -114,7 +114,7 @@
   пересчитать шкалу скидок (сейчас от 299 до ~233 ₽ в месяц). Менять цены
   после ответа юриста по оферте.
 - **Автопродление Stars:** проверить, включено ли оно и соответствует ли
-  оферте (п. 3.3.1, см. `docs/LEVEL_UP_2026-11-06.md`).
+  оферте (п. 3.3.1, см. `docs/LEVEL_UP_2026-11-06 (удалён)`).
 - **Рефералы:** остаются выключенными до ответа юриста.
 
 ### Этап 3. Выбор направления (по итогам юриста)
@@ -166,7 +166,7 @@
 - Проект: `config.py` (тарифы, `referral_acquisition_enabled`),
   `deploy/xray/routing-rules.json`, `deploy/xray/platform-allowlist.txt`,
   `legal/oferta.md` (п. 3.5.5–3.5.6), `handlers/payments.py`,
-  `services/stars.py`, `docs/LEVEL_UP_2026-11-06.md`, `docs/LEGAL_BRIEF.md`,
+  `services/stars.py`, `docs/LEVEL_UP_2026-11-06 (удалён)`, `docs/LEGAL_BRIEF.md`,
   `docs/RU_DATABASE_PLAN.md`, `marketing/LAUNCH_PLAN.md`.
 - Открытые (вторичные, сверить с первоисточниками):
   [3DNews о законе о рекламе и поиске экстремистских материалов, июль 2026](https://3dnews.ru/1126893/rossiyanam-okonchatelno-zapretili-iskat-ekstremistskiy-kontent-v-seti-i-reklamirovat-vpn-putin-podpisal-zakoni),

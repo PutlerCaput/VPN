@@ -63,7 +63,7 @@ Hiddify Manager 14.2.0; перед production проверить наличие 
 установленной стабильной версии и одинаковую версию parent/child.
 Текущая инструкция multi-server написана для v14.5, поэтому не
 обновлять production на prerelease только ради совпадения инструкции.
-Порядок и приёмка — docs/MIN_BUDGET_RESILIENCE_DEPLOYMENT.md.
+Порядок и приёмка — docs/MIN_BUDGET_RESILIENCE_DEPLOYMENT (удалён).
 
 **Два независимых входа:** RU-1 + RU-2 у разных операторов с
 отдельными туннелями к выходам. Переносить только зашифрованный
@@ -145,4 +145,4 @@ python3 scripts/resilience_preflight.py \
 
 Документы проекта о текущем стеке и ограничениях:
 docs/ARCHITECTURE.md, docs/NETWORK_RESILIENCE.md, docs/VPN_ENTRIES.md,
-docs/PROBE_RU_MOBILE.md, docs/PANEL_LOCKDOWN.md.
+docs/PROBE_RU_MOBILE (удалён), docs/PANEL_LOCKDOWN.md.
