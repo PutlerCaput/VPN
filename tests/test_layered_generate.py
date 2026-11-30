@@ -94,8 +94,12 @@ def test_links_have_expected_transport_and_fingerprint() -> None:
     assert "type=xhttp" in ru_xhttp
     assert f"@{inv.ru1}:8443" in ru_raw
     assert f"@{inv.ru2}:443" in ru_cover
+    assert "type=xhttp" in ru_cover
+    assert "flow=" not in ru_cover
     assert "sni=ya.ru" in ru_cover
     assert f"@{inv.nl2}:443" in nl2_cover
+    assert "type=xhttp" in nl2_cover
+    assert "flow=" not in nl2_cover
     assert "sni=ya.ru" in nl2_cover
 
 

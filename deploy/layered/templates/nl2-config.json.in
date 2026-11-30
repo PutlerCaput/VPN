@@ -8,7 +8,7 @@
   },
   "inbounds": [
     {
-      "tag": "vless-raw-reality-443-ru-cover",
+      "tag": "vless-xhttp-reality-443-ru-cover",
       "listen": "0.0.0.0",
       "port": 443,
       "protocol": "vless",
@@ -16,14 +16,14 @@
         "clients": [
           {
             "id": "{{UUID_RU}}",
-            "flow": "xtls-rprx-vision",
+            "flow": "",
             "email": "layer1-ru-cover"
           }
         ],
         "decryption": "none"
       },
       "streamSettings": {
-        "network": "raw",
+        "network": "xhttp",
         "security": "reality",
         "realitySettings": {
           "show": false,
@@ -32,6 +32,11 @@
           "serverNames": ["{{COVER_RU}}"],
           "privateKey": "{{PRIV_RU}}",
           "shortIds": ["{{SID_RU}}"]
+        },
+        "xhttpSettings": {
+          "host": "{{COVER_RU}}",
+          "path": "{{PATH_XHTTP}}",
+          "mode": "auto"
         }
       },
       "sniffing": {
