@@ -161,6 +161,9 @@ class HiddifyClient:
         self._verify_tls = verify_tls
         self._transport = transport
         self._sub_client: httpx.AsyncClient | None = None
+        # Hiddify 14.x aborts every request whose User-Agent it classifies as a
+        # bot ("invalid", 400) before the API key is even checked, so the admin
+        # client must present a browser-like UA.
         self._client = httpx.AsyncClient(
             base_url=self._origin,
             timeout=timeout,
@@ -169,6 +172,11 @@ class HiddifyClient:
             headers={
                 "Accept": "application/json",
                 "Hiddify-API-Key": self._api_key,
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/120.0.0.0 Safari/537.36"
+                ),
             },
         )
 
