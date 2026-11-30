@@ -20,6 +20,15 @@ docker compose logs -f bot       # проверить старт
 
 Локально без Docker: `pip install -r requirements.txt && python main.py` (с заполненным `.env`).
 
+## DPI-устойчивость и новые модули
+
+- `deploy/transports/` — генератор мультипротокольного бандла на узел: VLESS+REALITY (443/TCP, uTLS-отпечатки), Trojan+WS (8443/TCP, для CDN), Hysteria2 (443/UDP). Ротация SNI и отпечатков; `pytest tests/test_transports_generate.py`.
+- `services/failover/` — детектор аномалий (EWMA + опциональный IsolationForest) и ротатор транспортов с кулдауном; `pytest tests/test_failover.py`.
+- `client/` — лёгкий клиент: ядро подписки/фейловера (ES-модули, `cd client && node --test`), минимальный UI и каркас Tauri (сборка требует Rust).
+- `landing/` — отдельный FastAPI-сервис: лендинг, `/api/plans`, `/api/payments`; `pytest tests/test_landing.py`, зависимости — `landing/requirements.txt`.
+
+Инвентарь и адреса узлов в Git не коммитятся (см. `AGENTS.md`).
+
 ## Тесты
 
 ```bash

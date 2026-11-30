@@ -1,0 +1,11 @@
+{
+  "name": "vpn-client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lightweight cross-platform VPN client (Tauri shell + dependency-free core)",
+  "scripts": {
+    "test": "node --test",
+    "ui:serve": "npx --yes serve ui -l 5173"
+  }
+}
