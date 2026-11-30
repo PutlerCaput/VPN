@@ -1,0 +1,19 @@
+# Слой 2/A: клиент olcRTC. Та же комната и тот же ключ, что у сервера.
+# Локальный SOCKS5 на 127.0.0.1:8808; приложение направляется в него.
+mode: cnc
+auth:
+  provider: telemost
+room:
+  id: "REPLACE_ME_TELEMOST_ROOM_URL"
+crypto:
+  key_file: ./olcrtc.key
+net:
+  transport: datachannel
+  dns: "1.1.1.1:53"
+socks:
+  host: "127.0.0.1"
+  port: 8808
+liveness:
+  interval: 10s
+  timeout: 15s
+  failures: 4

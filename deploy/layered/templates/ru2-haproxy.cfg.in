@@ -1,0 +1,24 @@
+# RU-2: сырой проброс TCP в NL-2, где REALITY маскируется под {{COVER_RU}}.
+# Пара «российский адрес + российское имя» не выглядит как VPN.
+global
+  log stdout format raw local0
+  maxconn 4096
+  hard-stop-after 30s
+
+defaults
+  mode tcp
+  log global
+  option tcplog
+  timeout connect 5s
+  timeout client 1h
+  timeout server 1h
+  timeout tunnel 1h
+  timeout check 3s
+
+# Слой 1: резерв для мобильных сетей, где режут зарубежные адреса.
+frontend vless_ru_cover_in
+  bind :443
+  default_backend nl2_cover
+
+backend nl2_cover
+  server nl2 {{NL2_IP}}:443 check inter 3s fall 3 rise 2
