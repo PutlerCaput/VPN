@@ -1,0 +1,12 @@
+{
+  "ProxyBook": {
+    "shadowsocks": "127.0.0.1:8388"
+  },
+  "BindAddr": [":443"],
+  "TLSCert": "/etc/cloak/tls/cert.pem",
+  "TLSKey": "/etc/cloak/tls/key.pem",
+  "ServerName": "www.microsoft.com",
+  "RedirectURL": "https://www.microsoft.com",
+  "KeepAlive": 30,
+  "CncMode": false
+}
