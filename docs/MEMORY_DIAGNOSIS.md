@@ -53,5 +53,5 @@ pydantic-core и typing-inspection согласно его зависимост�
 
 Владелец подтвердил успешное переключение, Telegram getMe и закрепление
 Pydantic 2.13.5 в серверном requirements.txt. Docker Stats после запуска:
-174.8 MiB / 512 MiB. Подробнее: [DEPLOYMENT_STATE.md](DEPLOYMENT_STATE.md).
+174.8 MiB / 512 MiB. Подробнее: DEPLOYMENT_STATE (удалён).
 Длительное наблюдение и ручной ответ бота ещё ожидаются.
