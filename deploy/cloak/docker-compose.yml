@@ -1,0 +1,28 @@
+services:
+  cloak:
+    image: cbeuw/cloak:latest
+    network_mode: "host"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./server-config.json:/etc/cloak/server-config.json:ro
+      - ./tls:/etc/cloak/tls:ro
+    command: [cloak, -c, /etc/cloak/server-config.json]
+
+  shadowsocks:
+    image: shadowsocks/shadowsocks-rust:latest
+    network_mode: "host"
+    restart: unless-stopped
+    command:
+      - ssserver
+      - -s
+      - 127.0.0.1:8388
+      - -m
+      - aes-256-gcm
+      - -k
+      - ${SHADOWSOCKS_PASSWORD:?set SHADOWSOCKS_PASSWORD}
+    read_only: true
+    cap_drop: [ALL]
