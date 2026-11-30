@@ -1,6 +1,8 @@
 services:
   cloak:
-    image: cbeuw/cloak:latest
+    # Build from https://github.com/cbeuw/Cloak (`make`) and tag it locally;
+    # Cloak ships binaries (ck-server/ck-client), not an official image.
+    image: cloak-ck-server:latest
     network_mode: "host"
     restart: unless-stopped
     read_only: true
@@ -10,7 +12,7 @@ services:
     volumes:
       - ./server-config.json:/etc/cloak/server-config.json:ro
       - ./tls:/etc/cloak/tls:ro
-    command: [cloak, -c, /etc/cloak/server-config.json]
+    command: [ck-server, -c, /etc/cloak/server-config.json]
 
   shadowsocks:
     image: shadowsocks/shadowsocks-rust:latest
