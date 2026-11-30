@@ -38,6 +38,15 @@ DEFAULT_SNI_LIST = (
     "www.apple.com",
     "www.amazon.com",
 )
+# Covers reachable through Russian mobile "white list" filtering: the TSPU
+# lets these domains through, so a REALITY handshake disguised as one of them
+# survives the whitelist mode many carriers enable.
+WHITELIST_COVERS = (
+    "www.gosuslugi.ru",
+    "www.sberbank.ru",
+    "www.yandex.ru",
+    "www.vk.com",
+)
 DEFAULT_FINGERPRINTS = ("chrome", "firefox", "safari", "edge", "random")
 REALITY_PORT = 443
 TROJAN_WS_PORT = 8443
@@ -129,6 +138,7 @@ def load_inventory(path: Path) -> Inventory:
     nodes: list[Node] = []
     seen_names: set[str] = set()
     seen_addresses: set[str] = set()
+    whitelist = data.get("whitelist") is True
     for idx, item in enumerate(nodes_raw):
         if not isinstance(item, dict):
             raise ValueError(f"nodes[{idx}] must be an object")
@@ -143,14 +153,19 @@ def load_inventory(path: Path) -> Inventory:
             raise ValueError(f"Duplicate node address: {address}")
         seen_addresses.add(address)
         cover = _cover(item.get("cover"), f"nodes[{idx}].cover")
+        if whitelist:
+            cover = WHITELIST_COVERS[0]
+        rotation = (
+            ()
+            if whitelist
+            else _cover_list(item.get("sni_rotation"), f"nodes[{idx}].sni_rotation")
+        )
         nodes.append(
             Node(
                 name=name,
                 address=address,
                 cover=cover,
-                sni_rotation=_cover_list(
-                    item.get("sni_rotation"), f"nodes[{idx}].sni_rotation"
-                ),
+                sni_rotation=rotation,
                 fingerprints=_fingerprint_list(item.get("fingerprints")),
             )
         )

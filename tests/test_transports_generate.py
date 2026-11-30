@@ -258,3 +258,10 @@ def test_render_never_overwrites_existing_output(tmp_path: Path) -> None:
     output.mkdir()
     with pytest.raises(FileExistsError, match="Refusing to overwrite"):
         generate.render(output, inv, CREDS)
+
+
+def test_inventory_whitelist_mode_uses_whitelist_cover(tmp_path: Path) -> None:
+    inv = generate.load_inventory(write_inventory(tmp_path, {**INV, "whitelist": True}))
+    for node in inv.nodes:
+        assert node.cover == generate.WHITELIST_COVERS[0]
+        assert node.sni_rotation == ()
