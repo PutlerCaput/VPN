@@ -25,9 +25,14 @@ export const GEOIP_RULE_SET_URL =
 
 /**
  * Build sing-box route rules: RU → direct, everything else → VPN.
+ *
+ * Prefer ``localPaths`` (bundled .srs files): downloading rule-sets from GitHub
+ * at startup fails on networks where GitHub is unreachable, and sing-box then
+ * refuses to start.
  * @param {{
  *   geositeUrl?: string,
  *   geoipUrl?: string,
+ *   localPaths?: { geoip: string, geosite: string },
  *   ruPackages?: string[],
  *   directTag?: string,
  *   proxyTag?: string,
@@ -38,21 +43,37 @@ export function buildGeoSplit(options = {}) {
   const directTag = options.directTag || "direct";
   const proxyTag = options.proxyTag || "vpn";
   const ruPackages = [...new Set((options.ruPackages || []).filter(Boolean))];
+  const local = options.localPaths;
 
-  const rule_set = [
-    {
-      tag: "geoip-ru",
-      type: "remote",
-      format: "binary",
-      url: options.geoipUrl || GEOIP_RULE_SET_URL,
-    },
-    {
-      tag: "geosite-ru",
-      type: "remote",
-      format: "binary",
-      url: options.geositeUrl || GEOSITE_RULE_SET_URL,
-    },
-  ];
+  const rule_set = local
+    ? [
+        {
+          tag: "geoip-ru",
+          type: "local",
+          format: "binary",
+          path: local.geoip,
+        },
+        {
+          tag: "geosite-ru",
+          type: "local",
+          format: "binary",
+          path: local.geosite,
+        },
+      ]
+    : [
+        {
+          tag: "geoip-ru",
+          type: "remote",
+          format: "binary",
+          url: options.geoipUrl || GEOIP_RULE_SET_URL,
+        },
+        {
+          tag: "geosite-ru",
+          type: "remote",
+          format: "binary",
+          url: options.geositeUrl || GEOSITE_RULE_SET_URL,
+        },
+      ];
 
   const rules = [{ rule_set: ["geoip-ru", "geosite-ru"], outbound: directTag }];
   if (ruPackages.length > 0) {

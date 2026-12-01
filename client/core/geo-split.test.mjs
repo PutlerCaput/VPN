@@ -46,6 +46,16 @@ test("buildGeoSplit honours custom tags and rule-set URLs", () => {
   assert.equal(rules[rules.length - 1].outbound, "PROXY");
 });
 
+test("buildGeoSplit prefers bundled local rule-sets", () => {
+  const { rule_set } = buildGeoSplit({
+    localPaths: { geoip: "/app/geoip-ru.srs", geosite: "/app/geosite-ru.srs" },
+  });
+  assert.equal(rule_set[0].type, "local");
+  assert.equal(rule_set[0].path, "/app/geoip-ru.srs");
+  assert.equal(rule_set[1].type, "local");
+  assert.equal(rule_set[1].path, "/app/geosite-ru.srs");
+});
+
 test("isRussianDomain detects RU TLDs and explicit rules", () => {
   assert.equal(isRussianDomain("sberbank.ru"), true);
   assert.equal(isRussianDomain("gosuslugi.рф"), true);

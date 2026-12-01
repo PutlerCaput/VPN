@@ -85,6 +85,24 @@ test("buildSingboxClientConfig includes RU app packages", () => {
   assert.deepEqual(rule, { package_name: ["ru.sberbank"], outbound: "direct" });
 });
 
+test("reality over gRPC keeps the transport block", () => {
+  const grpc = {
+    ...VLESS,
+    params: { ...VLESS.params, type: "grpc", serviceName: "svcname" },
+  };
+  const outbound = outboundFor(grpc);
+  assert.deepEqual(outbound.transport, {
+    type: "grpc",
+    service_name: "svcname",
+  });
+});
+
+test("trojan over ws keeps the transport block", () => {
+  const outbound = outboundFor(TROJAN_WS);
+  assert.equal(outbound.transport.type, "ws");
+  assert.equal(outbound.transport.path, "/trojan");
+});
+
 const TROJAN_WS = {
   protocol: "trojan",
   core: "trojan-ws",

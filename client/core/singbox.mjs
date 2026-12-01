@@ -15,6 +15,34 @@ const DEFAULT_LOCAL_PORT = 1080;
  */
 
 /**
+ * Transport block for links that carry a non-default transport (Hiddify ships
+ * REALITY over gRPC and Trojan/WS over WebSocket).
+ * @param {Record<string,string>} params
+ * @returns {Record<string, unknown> | null}
+ */
+function transportFor(params) {
+  const kind = String(params.type || "").toLowerCase();
+  if (kind === "grpc") {
+    return {
+      type: "grpc",
+      service_name: params.serviceName || params.servicename || "",
+    };
+  }
+  if (kind === "ws") {
+    const host = params.host || params.sni;
+    return {
+      type: "ws",
+      path: params.path || "/",
+      ...(host ? { headers: { Host: host } } : {}),
+    };
+  }
+  if (kind === "http" || kind === "h2") {
+    return { type: "http", path: params.path || "/" };
+  }
+  return null;
+}
+
+/**
  * Convert one link into the matching sing-box outbound.
  * @param {LinkConfig} link
  * @param {{ mux?: boolean, ech?: boolean }} [options] mux: smux multiplexing
@@ -91,6 +119,10 @@ export function outboundFor(link, options = {}) {
       break;
     default:
       throw new Error(`unsupported transport: ${link.core}`);
+  }
+  const transport = transportFor(params);
+  if (transport) {
+    outbound.transport = transport;
   }
   // smux multiplexes many streams inside one masked tunnel and pads the
   // packets, making flow patterns less recognisable; Hysteria2 multiplexes
