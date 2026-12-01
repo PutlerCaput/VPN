@@ -6,6 +6,7 @@ Hiddify panel path or the bot token, so only the public health endpoint is used.
 
     python scripts/uptimerobot.py status
     python scripts/uptimerobot.py create
+    python scripts/uptimerobot.py keyword <monitor_id>
 """
 
 from __future__ import annotations
@@ -80,15 +81,35 @@ def create() -> int:
         keyword_value='"db": true',
     )
     monitor = created["monitor"]
+    keyword(str(monitor["id"]))
     print(f"UPTIMEROBOT_OK: создан монитор id={monitor['id']} url={HEALTH_URL}")
+    return 0
+
+
+def keyword(monitor_id: str) -> int:
+    """Require ``"db": true`` in the health body, so a dead database alerts too."""
+    _post(
+        "editMonitor",
+        id=monitor_id,
+        keyword_type="2",  # exists
+        keyword_value='"db": true',
+    )
+    print(f"UPTIMEROBOT_OK: монитор {monitor_id} проверяет db")
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("status", "create"))
+    parser.add_argument("command", choices=("status", "create", "keyword"))
+    parser.add_argument("monitor_id", nargs="?", help="id for the keyword command")
     args = parser.parse_args()
-    return status() if args.command == "status" else create()
+    if args.command == "status":
+        return status()
+    if args.command == "create":
+        return create()
+    if not args.monitor_id:
+        sys.exit("UPTIMEROBOT_FAILED: укажите id монитора")
+    return keyword(args.monitor_id)
 
 
 if __name__ == "__main__":
