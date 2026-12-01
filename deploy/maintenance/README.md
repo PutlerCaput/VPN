@@ -8,6 +8,7 @@
 | `vpn-cleanup.timer` | воскресенье 05:30 ±30 мин | `docker prune` (>7 дней), journal → 14 дней, ротированные логи, `/tmp`, `apt clean` |
 | `vpn-monitor.timer` | каждые 10 минут | `/healthz`, контейнеры бот/веб, диск >90%, свежесть бэкапов (>36 ч) → алерт в Telegram |
 | `node-backup.timer` | ежедневно 03:20 UTC ±10 мин | шифрованный age-бэкап бота + MariaDB Hiddify + конфигов, offsite-копия в Telegram |
+| `gmail-cleanup.timer` | воскресенье 06:30 ±30 мин | удаляет в корзину письма из «Спам»/«Промоакции», кроме платежей, чеков, кодов, договоров, банков, GitHub, Telegram и SignPath |
 
 ## Установка
 
