@@ -151,12 +151,18 @@
         if (!url) return setStatus("Укажите ссылку подписки.", "err");
         setStatus("Загрузка подписки…");
         try {
-          const response = await fetch(url, { cache: "no-store" });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const configs = orderForFailover(parseSubscription(await response.text()));
+          let body;
+          if (tauriInvoke) {
+            body = await tauriInvoke("fetch_subscription", { url });
+          } else {
+            const response = await fetch(url, { cache: "no-store" });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            body = await response.text();
+          }
+          const configs = orderForFailover(parseSubscription(body));
           if (configs.length === 0) throw new Error("в подписке нет конфигураций");
           render(configs);
-          runner = new FailoverRunner(configs, (config) => bridge.connect(buildSingboxClientConfig(config, { mux: true, ech: true })), {
+          runner = new FailoverRunner(configs, (config) => bridge.connect(buildSingboxClientConfig(config, { mux: true, ech: true, localPaths: { geoip: "__RULESETS__/geoip-ru.srs", geosite: "__RULESETS__/geosite-ru.srs" } })), {
             onEvent: (event) => {
               if (event.type === "connected") {
                 markActive(event.config);
