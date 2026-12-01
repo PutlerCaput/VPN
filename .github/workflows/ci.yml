@@ -51,6 +51,10 @@ jobs:
         run: mypy .
       - name: Bandit
         run: bandit -r . -c pyproject.toml -q
+      - name: Shellcheck (errors only)
+        run: |
+          sudo apt-get install -y -q shellcheck
+          shellcheck -S error scripts/*.sh deploy/*/*.sh
       - name: Dependency audit (pip-audit, runtime + dev)
         run: pip-audit -r requirements-dev.txt
       - name: Import filtered subscriptions with Hiddify Core 5.5.5
@@ -125,6 +129,20 @@ jobs:
         run: |
           if grep -rniE '\bVPN\b|обход|анонимн|proxy' src --include='*.ts' --include='*.tsx'; then exit 1; fi
           if grep -rn 'dangerouslySetInnerHTML' src; then exit 1; fi
+
+  client:
+    # Dependency-free ES modules: node --test needs no install step.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node --test
 
   docker:
     runs-on: ubuntu-24.04
