@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # ---------- Python dependencies ----------
-FROM python:3.11-slim-bookworm AS py-builder
+FROM python:3.15-slim-bookworm AS py-builder
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
 COPY requirements.txt .
@@ -10,7 +10,7 @@ RUN --mount=type=secret,id=proxy_ca \
     pip wheel --wheel-dir /wheels -r requirements.txt
 
 # ---------- Bot runtime ----------
-FROM python:3.11-slim-bookworm AS bot
+FROM python:3.15-slim-bookworm AS bot
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -66,7 +66,7 @@ ENV VITE_BOT_USERNAME=${VITE_BOT_USERNAME}
 RUN npm run build
 
 # ---------- Legal documents as readable pages (stdlib only) ----------
-FROM python:3.11-slim-bookworm AS legal-builder
+FROM python:3.15-slim-bookworm AS legal-builder
 WORKDIR /build
 COPY scripts/render_legal.py ./
 COPY scripts/legal_page ./legal_page
