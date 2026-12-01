@@ -7,13 +7,20 @@ use std::{
 pub struct Sidecar(pub Mutex<Option<Child>>);
 
 fn singbox_binary() -> String {
-    // Prefer a sidecar shipped next to the app; fall back to PATH.
+    // Prefer a sidecar shipped next to the app (Tauri externalBin adds the
+    // target-triple suffix), then a plain name, then PATH.
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            let name = if cfg!(windows) { "sing-box.exe" } else { "sing-box" };
-            let candidate = dir.join(name);
-            if candidate.exists() {
-                return candidate.to_string_lossy().into_owned();
+            let names = [
+                "sing-box.exe",
+                "sing-box-x86_64-pc-windows-gnu.exe",
+                "sing-box-x86_64-pc-windows-msvc.exe",
+            ];
+            for name in names {
+                let candidate = dir.join(name);
+                if candidate.exists() {
+                    return candidate.to_string_lossy().into_owned();
+                }
             }
         }
     }
