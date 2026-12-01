@@ -44,7 +44,7 @@ def _post(method: str, **params: str) -> dict[str, Any]:
         data=body,
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310  # nosec B310
         payload = json.loads(response.read().decode())
     if payload.get("stat") != "ok":
         error = payload.get("error", {})
