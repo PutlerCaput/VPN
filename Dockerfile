@@ -41,7 +41,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 CMD ["python", "main.py"]
 
 # ---------- Frontends ----------
-FROM node:22-bookworm-slim AS pwa-builder
+FROM node:25-bookworm-slim AS pwa-builder
 WORKDIR /pwa
 COPY pwa/package.json pwa/package-lock.json ./
 RUN --mount=type=secret,id=proxy_ca \
@@ -54,7 +54,7 @@ ENV VITE_BOT_USERNAME=${VITE_BOT_USERNAME}
 ARG PUBLIC_ORIGIN=https://app.cyberdefency.com
 RUN npm run build
 
-FROM node:22-bookworm-slim AS tma-builder
+FROM node:25-bookworm-slim AS tma-builder
 WORKDIR /tma
 COPY tma/package.json tma/package-lock.json ./
 RUN --mount=type=secret,id=proxy_ca \
