@@ -425,7 +425,7 @@ class Database:
         await self.conn.execute("PRAGMA journal_mode=WAL")
         await self.conn.execute("PRAGMA synchronous=NORMAL")
         await self.conn.execute("PRAGMA foreign_keys=ON")
-        await self.conn.execute("PRAGMA busy_timeout=5000")
+        await self.conn.execute("PRAGMA busy_timeout=15000")
         await self.conn.executescript(SCHEMA)
         await self.conn.executescript(EMAIL_SCHEMA)
         await self.conn.executescript(ENTRY_SEGMENTS_SCHEMA)
@@ -564,7 +564,7 @@ class Database:
     async def _execute(self, sql: str, params: tuple[Any, ...] = ()) -> int:
         async with self.transaction() as conn:
             cur = await conn.execute(sql, params)
-            return cur.rowcount
+            return int(cur.rowcount)
 
     async def ping(self) -> bool:
         row = await self._fetchone("SELECT 1 AS ok")
