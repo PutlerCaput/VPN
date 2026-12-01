@@ -17,6 +17,7 @@ import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parent.parent
 TOKEN_PATH = ROOT / "secrets" / "uptimerobot_api_key.txt"
@@ -34,7 +35,7 @@ def _token() -> str:
     return token
 
 
-def _post(method: str, **params: str) -> dict:
+def _post(method: str, **params: str) -> dict[str, Any]:
     body = urllib.parse.urlencode(
         {"api_key": _token(), "format": "json", **params}
     ).encode()
@@ -48,7 +49,7 @@ def _post(method: str, **params: str) -> dict:
     if payload.get("stat") != "ok":
         error = payload.get("error", {})
         sys.exit(f"UPTIMEROBOT_FAILED: {error.get('type')} {error.get('message')}")
-    return payload
+    return cast(dict[str, Any], payload)
 
 
 def status() -> int:

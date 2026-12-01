@@ -51,6 +51,10 @@ def _folder(imap: imaplib.IMAP4_SSL, flag: str) -> str:
     """Find a special folder by IMAP flag (\\All, \\Trash) — names are localised."""
     status, data = imap.list()
     for entry in data or []:
+        if isinstance(entry, tuple):
+            entry = entry[0]
+        if not isinstance(entry, bytes):
+            continue
         text = entry.decode(errors="replace")
         if f"\\{flag}" in text:
             name = text.rsplit(' "/" ', 1)[-1].strip()
@@ -73,7 +77,7 @@ def _connect(address: str) -> imaplib.IMAP4_SSL:
 def collect(imap: imaplib.IMAP4_SSL, query: str) -> list[tuple[str, str, str, str]]:
     """Returns (uid, date, sender, subject); headers only, fetched in batches."""
     imap.select(_folder(imap, "All"), readonly=True)
-    status, data = imap.uid("SEARCH", None, "X-GM-RAW", f'"{query}"')
+    status, data = imap.uid("SEARCH", "UTF-8", "X-GM-RAW", f'"{query}"')
     if status != "OK":
         sys.exit(f"GMAIL_FAILED: поиск {query}: {status}")
     uids = [uid.decode() for uid in (data[0] or b"").split()]
