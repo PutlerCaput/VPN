@@ -1,38 +1,73 @@
 # Cyberdefency
 
-Telegram-бот и веб-приложение (PWA/TMA) для управления подписками и выдачи доступа к сервису. Бэкенд — Python 3.11, клиенты — React/Vite.
+[![CI](https://github.com/PutlerCaput/VPN/actions/workflows/ci.yml/badge.svg)](https://github.com/PutlerCaput/VPN/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/PutlerCaput/VPN)](https://github.com/PutlerCaput/VPN/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](requirements.txt)
 
-## Установка
+Опенсорс-платформа для защищённого доступа по подписке: Telegram-бот, веб-приложения
+(PWA / Mini App) и Windows-клиент. Всё в одном репозитории — от продаж и выдачи
+доступа до серверных генераторов, бэкапов и мониторинга.
+
+## Скачать клиент
+
+Windows-установщик (~22 МБ, `sing-box` внутри): **[Releases](https://github.com/PutlerCaput/VPN/releases/latest)**.
+
+Возможности клиента: гео-разделение трафика (российские сайты напрямую, остальное через
+туннель), переключение между транспортами при блокировке, разделение трафика по
+приложениям, kill switch, мультиплексирование с padding и ECH.
+
+## Что внутри
+
+| Каталог | Назначение |
+|---|---|
+| `main.py`, `handlers/` | Telegram-бот (aiogram 3): тарифы, оплата, выдача, поддержка, рефералы |
+| `webhook_server.py`, `api/` | aiohttp: вебхуки платёжных провайдеров, REST API (JWT), отдача подписок |
+| `services/` | интеграции: панель доступа, платежи (ЮKassa, Stars, крипта), failover |
+| `db/` | SQLCipher-хранилище, шлюз к внешней базе |
+| `pwa/`, `tma/` | React + Vite: веб-кабинет и Telegram Mini App |
+| `client/` | Tauri-клиент: UI, ядро подписок/переключения (ES-модули), сборка установщика |
+| `deploy/` | генераторы серверных конфигураций, maintenance-таймеры, мониторинг |
+| `landing/` | лендинг (FastAPI) |
+| `docs/` | архитектура, эксплуатация, бэкапы, юридические материалы |
+
+## Быстрый старт
 
 ```bash
-# 1. Зависимости окружения: Python 3.11, Docker + Compose
-# 2. Настройки
-cp .env.example .env          # заполнить BOT_TOKEN, ADMIN_TELEGRAM_ID, JWT_SECRET, PUBLIC_BASE_URL
-mkdir -p secrets              # положить bot_token.txt, db_key.txt, jwt_secret.txt и др. (см. docker-compose.yml)
+cp .env.example .env      # BOT_TOKEN, ADMIN_TELEGRAM_ID, JWT_SECRET, PUBLIC_BASE_URL
+mkdir -p secrets          # bot_token.txt, db_key.txt, jwt_secret.txt (см. docker-compose.yml)
+docker compose up -d --build
+docker compose logs -f bot
 ```
 
-## Запуск
-
-```bash
-docker compose up -d --build     # бот (aiogram + aiohttp) и сайт (Caddy)
-docker compose logs -f bot       # проверить старт
-```
-
-Локально без Docker: `pip install -r requirements.txt && python main.py` (с заполненным `.env`).
+Локально без Docker: `pip install -r requirements.txt && python main.py`.
 
 ## Разработка
 
-- `deploy/transports/` — генератор серверных конфигураций доставки; `pytest tests/test_transports_generate.py`.
-- `services/failover/` — детектор отклонений и ротатор профилей с кулдауном; `pytest tests/test_failover.py`.
-- `client/` — лёгкий клиент: ядро подписки/переключения (ES-модули, `cd client && node --test`), UI и каркас сборки.
-- `landing/` — отдельный FastAPI-сервис: лендинг, `/api/plans`, `/api/payments`; `pytest tests/test_landing.py`.
-
-Инвентарь и адреса узлов в Git не коммитятся (см. `AGENTS.md`).
-
-## Тесты
-
 ```bash
-make check   # ruff, mypy, secret scan, bandit, pytest
+make check              # ruff, mypy, secret scan, bandit, pytest
+cd client && node --test   # ядро клиента без зависимостей
 ```
 
-Архитектура и эксплуатация — в `docs/`.
+- `deploy/transports/` — генератор серверных конфигураций, `pytest tests/test_transports_generate.py`.
+- `services/failover/` — детектор отклонений и ротатор профилей.
+- `landing/` — лендинг и `/api/plans`, `/api/payments`, `pytest tests/test_landing.py`.
+
+Инвентарь, адреса узлов и секреты в Git не коммитятся — см. [AGENTS.md](AGENTS.md).
+
+## Документация
+
+- [docs/README.md](docs/README.md) — индекс
+- [docs/SECURITY_AUDIT_2026-12.md](docs/SECURITY_AUDIT_2026-12.md) — аудит и результаты пентеста
+- [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md) — подпись Windows-сборки
+- [client/BUILD.md](client/BUILD.md) — сборка клиента
+
+## Участие
+
+Issues и pull requests приветствуются. Перед отправкой PR: `make check` и
+`./scripts/secret_scan.sh`. Правила работы с кодом и инфраструктурой — в
+[AGENTS.md](AGENTS.md).
+
+## Лицензия
+
+[MIT](LICENSE).
