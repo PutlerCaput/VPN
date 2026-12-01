@@ -100,6 +100,7 @@
     <script type="module">
       import { orderForFailover, parseSubscription } from "../core/subscription.mjs";
       import { FailoverRunner } from "../core/failover.mjs";
+      import { buildSingboxClientConfig } from "../core/singbox.mjs";
 
       const status = document.getElementById("status");
       const list = document.getElementById("list");
@@ -116,7 +117,7 @@
             return true;
           }
           // No sidecar in a plain browser: accept REALITY to demo the flow.
-          return config.core === "reality";
+          return true;
         },
       };
 
@@ -155,7 +156,7 @@
           const configs = orderForFailover(parseSubscription(await response.text()));
           if (configs.length === 0) throw new Error("в подписке нет конфигураций");
           render(configs);
-          runner = new FailoverRunner(configs, (config) => bridge.connect(config), {
+          runner = new FailoverRunner(configs, (config) => bridge.connect(buildSingboxClientConfig(config)), {
             onEvent: (event) => {
               if (event.type === "connected") {
                 markActive(event.config);

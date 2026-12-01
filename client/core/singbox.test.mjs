@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { buildSingboxClientConfig, outboundFor } from "./singbox.mjs";
+
+const VLESS = {
+  protocol: "vless",
+  core: "reality",
+  host: "1.2.3.4",
+  port: 443,
+  user: "00000000-0000-4000-8000-000000000001",
+  name: "NL1",
+  params: {
+    security: "reality",
+    sni: "www.microsoft.com",
+    pbk: "B",
+    sid: "0a1b",
+    fp: "chrome",
+    flow: "xtls-rprx-vision",
+  },
+  raw: "",
+};
+const SS = {
+  protocol: "ss",
+  core: "shadowsocks",
+  host: "1.2.3.4",
+  port: 8388,
+  user: "",
+  name: "Outline",
+  params: { method: "aes-256-gcm", password: "secret" },
+  raw: "",
+};
+const HY2 = {
+  protocol: "hysteria2",
+  core: "hysteria2",
+  host: "1.2.3.4",
+  port: 443,
+  user: "secret",
+  name: "HY2",
+  params: { sni: "www.microsoft.com", obfs: "salamander", "obfs-password": "obfs" },
+  raw: "",
+};
+
+test("outboundFor builds a REALITY vless outbound", () => {
+  const outbound = outboundFor(VLESS);
+  assert.equal(outbound.type, "vless");
+  assert.equal(outbound.uuid, VLESS.user);
+  assert.equal(outbound.flow, "xtls-rprx-vision");
+  assert.equal(outbound.tls.reality.public_key, "B");
+  assert.equal(outbound.tls.utls.fingerprint, "chrome");
+});
+
+test("outboundFor builds a Shadowsocks outbound", () => {
+  const outbound = outboundFor(SS);
+  assert.equal(outbound.type, "shadowsocks");
+  assert.equal(outbound.method, "aes-256-gcm");
+  assert.equal(outbound.password, "secret");
+});
+
+test("outboundFor builds a Hysteria2 outbound with obfs", () => {
+  const outbound = outboundFor(HY2);
+  assert.equal(outbound.type, "hysteria2");
+  assert.equal(outbound.obfs.type, "salamander");
+  assert.equal(outbound.obfs.password, "obfs");
+});
+
+test("buildSingboxClientConfig routes RU direct and the rest via VPN", () => {
+  const config = buildSingboxClientConfig(VLESS, { localPort: 2080 });
+  assert.equal(config.inbounds[0].listen_port, 2080);
+  assert.deepEqual(
+    config.outbounds.map((outbound) => outbound.tag),
+    ["vpn", "direct"],
+  );
+  assert.equal(config.route.final, "vpn");
+  assert.deepEqual(config.route.rules[0], {
+    rule_set: ["geoip-ru", "geosite-ru"],
+    outbound: "direct",
+  });
+  assert.equal(config.route.rule_set.length, 2);
+});
+
+test("buildSingboxClientConfig includes RU app packages", () => {
+  const config = buildSingboxClientConfig(VLESS, { ruPackages: ["ru.sberbank"] });
+  const rule = config.route.rules.find((entry) => entry.package_name);
+  assert.deepEqual(rule, { package_name: ["ru.sberbank"], outbound: "direct" });
+});
