@@ -1,4 +1,4 @@
-"""AmneziaWG devices: one key per device, added and removed by the subscriber."""
+"""Additional-channel keys: created and removed by the subscriber."""
 
 from __future__ import annotations
 
