@@ -155,3 +155,41 @@ test("FailoverRunner.connect tolerates connectFn throwing", async () => {
   const chosen = await runner.connect();
   assert.equal(chosen?.core, "trojan-ws");
 });
+
+test("parseLink parses Outline SIP002 ss:// keys", () => {
+  const userinfo = Buffer.from("aes-256-gcm:secret").toString("base64url");
+  const config = parseLink(`ss://${userinfo}@1.2.3.4:8388#Outline`);
+  assert.ok(config);
+  assert.equal(config.protocol, "ss");
+  assert.equal(config.core, "shadowsocks");
+  assert.equal(config.host, "1.2.3.4");
+  assert.equal(config.port, 8388);
+  assert.equal(config.params.method, "aes-256-gcm");
+  assert.equal(config.params.password, "secret");
+  assert.equal(config.name, "Outline");
+});
+
+test("parseLink parses legacy ss:// keys", () => {
+  const body = Buffer.from("aes-256-gcm:pw@1.2.3.4:8388").toString("base64");
+  const config = parseLink(`ss://${body}#Legacy`);
+  assert.ok(config);
+  assert.equal(config.core, "shadowsocks");
+  assert.equal(config.params.method, "aes-256-gcm");
+  assert.equal(config.params.password, "pw");
+  assert.equal(config.host, "1.2.3.4");
+});
+
+test("parseLink rejects malformed ss:// keys", () => {
+  assert.equal(parseLink("ss://not-base64"), null);
+  assert.equal(parseLink("ss://"), null);
+});
+
+test("orderForFailover ranks shadowsocks after hysteria2", () => {
+  const userinfo = Buffer.from("aes-256-gcm:secret").toString("base64url");
+  const ss = parseLink(`ss://${userinfo}@1.2.3.4:8388#Outline`);
+  const ordered = orderForFailover([ss, parseLink(VLESS)].filter(Boolean));
+  assert.deepEqual(
+    ordered.map((config) => config.core),
+    ["reality", "shadowsocks"],
+  );
+});

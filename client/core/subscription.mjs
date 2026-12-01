@@ -10,8 +10,14 @@
  * Tauri webview.
  */
 
-const SHARE_SCHEMES = new Set(["vless", "trojan", "hysteria2"]);
-const CORE_PRIORITY = { reality: 0, "trojan-ws": 1, hysteria2: 2, vless: 3 };
+const SHARE_SCHEMES = new Set(["vless", "trojan", "hysteria2", "ss"]);
+const CORE_PRIORITY = {
+  reality: 0,
+  "trojan-ws": 1,
+  hysteria2: 2,
+  shadowsocks: 3,
+  vless: 4,
+};
 
 /** @typedef {{ protocol: string, core: string, host: string, port: number, user: string, name: string, params: Record<string,string>, raw: string }} LinkConfig */
 
@@ -32,14 +38,65 @@ function classify(params, protocol) {
 }
 
 /**
+ * Parse an Outline-compatible Shadowsocks key: SIP002
+ * (`ss://base64url(method:password)@host:port#name`) or the legacy
+ * `ss://base64(method:password@host:port)` form.
+ * @param {string} trimmed
+ * @returns {LinkConfig | null}
+ */
+function parseSsLink(trimmed) {
+  const body = trimmed.replace(/^ss:\/\//i, "");
+  const hashIndex = body.indexOf("#");
+  const name =
+    hashIndex >= 0 ? decodeURIComponent(body.slice(hashIndex + 1)) : "";
+  const payload = hashIndex >= 0 ? body.slice(0, hashIndex) : body;
+  let creds;
+  let hostport;
+  if (payload.includes("@")) {
+    const separator = payload.indexOf("@");
+    const decoded = base64Decode(payload.slice(0, separator));
+    const colon = decoded.indexOf(":");
+    if (colon < 1) return null;
+    creds = [decoded.slice(0, colon), decoded.slice(colon + 1)];
+    hostport = payload.slice(separator + 1);
+  } else {
+    const decoded = base64Decode(payload);
+    const at = decoded.lastIndexOf("@");
+    if (at < 1) return null;
+    const colon = decoded.slice(0, at).indexOf(":");
+    if (colon < 1) return null;
+    creds = [decoded.slice(0, colon), decoded.slice(colon + 1, at)];
+    hostport = decoded.slice(at + 1);
+  }
+  const portColon = hostport.lastIndexOf(":");
+  if (portColon < 1) return null;
+  const host = hostport.slice(0, portColon);
+  const port = Number(hostport.slice(portColon + 1) || 8388);
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
+    return null;
+  }
+  return {
+    protocol: "ss",
+    core: "shadowsocks",
+    host,
+    port,
+    user: "",
+    name,
+    params: { method: creds[0], password: creds[1] },
+    raw: trimmed,
+  };
+}
+
+/**
  * Parse one share link. Returns ``null`` when the link is not a supported
- * VLESS/Trojan/Hysteria2 URL.
+ * VLESS/Trojan/Hysteria2/Shadowsocks URL.
  * @param {string} link
  * @returns {LinkConfig | null}
  */
 export function parseLink(link) {
   const trimmed = String(link || "").trim();
   if (!trimmed) return null;
+  if (/^ss:\/\//i.test(trimmed)) return parseSsLink(trimmed);
   let url;
   try {
     url = new URL(trimmed);
