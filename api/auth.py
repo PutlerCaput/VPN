@@ -217,7 +217,7 @@ class TokenPair:
             "access_token": self.access_token,
             "refresh_token": self.refresh_token,
             "expires_in": self.expires_in,
-            "token_type": "Bearer",
+            "token_type": "Bearer",  # nosec B105
         }
 
 
