@@ -116,7 +116,8 @@ else
   WARNINGS+=("нет базы Hiddify Manager ($HIDDIFY_DB)")
 fi
 for file in "$HIDDIFY_DIR/.env" "$HIDDIFY_DIR/docker.env" "$HIDDIFY_DIR/docker-compose.yml" "$HIDDIFY_DIR/Caddyfile" "$XRAY_CONFIG"; do
-  if [[ -f "$file" ]]; then cp -p "$file" "$TMP/hiddify/"; else WARNINGS+=("нет файла $file"); fi
+  # Optional: a compose-only Hiddify stack has docker.env and no Caddyfile/Xray JSON.
+  [[ -f "$file" ]] && cp -p "$file" "$TMP/hiddify/"
 done
 
 # ----- what is inside, and what could not be added
