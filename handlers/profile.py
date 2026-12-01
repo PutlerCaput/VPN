@@ -50,7 +50,7 @@ async def show_profile(message: Message, services: Services) -> None:
         else ""
     )
     await message.answer(
-        f"👤 <b>Профиль</b>\n\nID: <code>{user['telegram_id']}</code>\n"
+        f"👤 <b>Ваш профиль</b>\n\nАккаунт: <code>{user['telegram_id']}</code>\n"
         f"{status_text(user, traffic, trial=await is_trial(services.db, user))}"
         f"{referrals}{outage_suffix(services)}",
         reply_markup=main_menu_kb(),

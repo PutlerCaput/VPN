@@ -88,7 +88,11 @@ NO_METHODS_TEXT = (
 
 
 def channel_text(methods: list[str]) -> str:
-    lines = ["💳 <b>Оплата подписки</b>"]
+    lines = [
+        "💳 <b>Оплата подписки</b>",
+        "Доступ продлевается сразу после подтверждения платежа. Автоматических "
+        "списаний нет; возврат за неиспользованные дни — по п. 6.3 оферты.",
+    ]
     if "stars" in methods:
         lines.append(
             "⭐ <b>Telegram Stars</b> — оплата внутри Telegram. Звёзды можно "
