@@ -1,0 +1,8 @@
+[Unit]
+Description=VPN server cleanup (docker, logs, package cache, tmp)
+
+[Service]
+Type=oneshot
+ExecStart=/root/VPN/deploy/maintenance/auto_clean.sh
+Nice=15
+IOSchedulingClass=idle
