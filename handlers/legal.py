@@ -56,10 +56,13 @@ async def _send_privacy(message: Message, privacy_url: str) -> None:
     await message.answer_document(
         BufferedInputFile(privacy_text().encode("utf-8"), filename="privacy.md"),
         caption=(
-            "🔒 Политика обработки персональных данных. "
+            "🔒 <b>Политика обработки персональных данных</b>\n"
             f"Онлайн-версия: {privacy_url}\n\n"
-            "Узнать, какие ваши данные хранятся, исправить или удалить их: "
-            "напишите запрос в «💬 Поддержка». Ответим в течение 10 рабочих дней."
+            "В документе — цели и правовые основания обработки, состав данных, "
+            "сроки хранения и порядок передачи. Вы вправе запросить сведения об "
+            "обработке, потребовать уточнения, блокирования или удаления данных: "
+            "напишите в «💬 Поддержка». Ответ — в течение 10 рабочих дней "
+            "(ст. 20 Федерального закона № 152-ФЗ)."
         ),
     )
 
@@ -67,7 +70,14 @@ async def _send_privacy(message: Message, privacy_url: str) -> None:
 async def _send_offer(message: Message, offer_url: str) -> None:
     await message.answer_document(
         BufferedInputFile(offer_text().encode("utf-8"), filename="oferta.md"),
-        caption=f"📄 Публичная оферта. Онлайн-версия: {offer_url}\n\n{DISCLAIMER}",
+        caption=(
+            "📄 <b>Публичная оферта</b>\n"
+            f"Онлайн-версия: {offer_url}\n\n"
+            "Документ определяет предмет договора, состав услуги, порядок оплаты "
+            "и возврата, ответственность сторон и порядок разрешения споров. "
+            "Акцепт оферты — начало пользования сервисом.\n\n"
+            f"{DISCLAIMER}"
+        ),
     )
 
 
