@@ -84,3 +84,40 @@ test("buildSingboxClientConfig includes RU app packages", () => {
   const rule = config.route.rules.find((entry) => entry.package_name);
   assert.deepEqual(rule, { package_name: ["ru.sberbank"], outbound: "direct" });
 });
+
+const TROJAN_WS = {
+  protocol: "trojan",
+  core: "trojan-ws",
+  host: "1.2.3.4",
+  port: 8443,
+  user: "secret",
+  name: "TROJAN",
+  params: { sni: "www.microsoft.com", host: "www.microsoft.com", path: "/trojan" },
+  raw: "",
+};
+
+test("mux option adds smux multiplexing with padding", () => {
+  const config = buildSingboxClientConfig(VLESS, { mux: true });
+  assert.deepEqual(config.outbounds[0].mux, {
+    enabled: true,
+    protocol: "smux",
+    padding: true,
+  });
+  const ss = buildSingboxClientConfig(SS, { mux: true });
+  assert.equal(ss.outbounds[0].mux.protocol, "smux");
+});
+
+test("hysteria2 keeps native multiplexing without mux option", () => {
+  const config = buildSingboxClientConfig(HY2, { mux: true });
+  assert.equal(config.outbounds[0].mux, undefined);
+});
+
+test("ech option enables encrypted client hello with PQ signature schemes", () => {
+  const config = buildSingboxClientConfig(TROJAN_WS, { ech: true });
+  assert.deepEqual(config.outbounds[0].tls.ech, {
+    enabled: true,
+    pq_signature_schemes_enabled: true,
+  });
+  const plain = buildSingboxClientConfig(TROJAN_WS);
+  assert.equal(plain.outbounds[0].tls.ech, undefined);
+});
