@@ -11,8 +11,8 @@ export function LoginPage() {
       <img className="splash-logo" src="/brand/logo-512.webp" width={220} height={220} alt="Cyberdefency" />
       <h1>Шифрование подключения в публичных сетях</h1>
       <p className="muted">
-        Персональный технический узел для работы в Wi-Fi кафе, коворкингов, отелей и аэропортов. Протокол VLESS +
-        Reality. Первые 24 часа бесплатно.
+        Защищённое подключение в Wi-Fi кафе, коворкингов, отелей и аэропортов. Российские сайты открываются напрямую.
+        Первые 24 часа бесплатно.
       </p>
       <TelegramLogin />
       <section className="card">
