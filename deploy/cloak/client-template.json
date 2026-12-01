@@ -6,7 +6,7 @@
   "EncryptionMethod": "plain",
   "ServerName": "www.bing.com",
   "AlternativeNames": ["cloudflare.com", "github.com"],
-  "NumConn": 4,
+  "NumConn": 0,
   "BrowserSig": "chrome",
   "StreamTimeout": 300,
   "KeepAlive": 0
