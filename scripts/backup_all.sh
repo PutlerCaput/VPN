@@ -100,10 +100,20 @@ source.close()
 if check != "ok":
     sys.exit(f"integrity_check: {check}")
 PY
+elif docker inspect "${HIDDIFY_CONTAINER:-hiddify-mariadb-1}" >/dev/null 2>&1; then
+  # Docker-compose stack: dump MariaDB through its container (password is in env).
+  if docker exec "${HIDDIFY_CONTAINER:-hiddify-mariadb-1}" sh -c 'command -v mariadb-dump' >/dev/null 2>&1; then
+    docker exec "${HIDDIFY_CONTAINER:-hiddify-mariadb-1}" sh -c \
+      'mariadb-dump --all-databases --single-transaction --skip-lock-tables -uroot -p"$MYSQL_ROOT_PASSWORD"' \
+      > "$TMP/hiddify/mariadb.sql" 2>/dev/null \
+      || WARNINGS+=("дамп базы Hiddify Manager не удался")
+  else
+    WARNINGS+=("в контейнере Hiddify нет mariadb-dump")
+  fi
 else
   WARNINGS+=("нет базы Hiddify Manager ($HIDDIFY_DB)")
 fi
-for file in "$HIDDIFY_DIR/.env" "$HIDDIFY_DIR/docker-compose.yml" "$HIDDIFY_DIR/Caddyfile" "$XRAY_CONFIG"; do
+for file in "$HIDDIFY_DIR/.env" "$HIDDIFY_DIR/docker.env" "$HIDDIFY_DIR/docker-compose.yml" "$HIDDIFY_DIR/Caddyfile" "$XRAY_CONFIG"; do
   if [[ -f "$file" ]]; then cp -p "$file" "$TMP/hiddify/"; else WARNINGS+=("нет файла $file"); fi
 done
 
