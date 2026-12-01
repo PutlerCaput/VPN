@@ -98,26 +98,23 @@ const TROJAN_WS = {
 
 test("mux option adds smux multiplexing with padding", () => {
   const config = buildSingboxClientConfig(VLESS, { mux: true });
-  assert.deepEqual(config.outbounds[0].mux, {
+  assert.deepEqual(config.outbounds[0].multiplex, {
     enabled: true,
     protocol: "smux",
     padding: true,
   });
   const ss = buildSingboxClientConfig(SS, { mux: true });
-  assert.equal(ss.outbounds[0].mux.protocol, "smux");
+  assert.equal(ss.outbounds[0].multiplex.protocol, "smux");
 });
 
 test("hysteria2 keeps native multiplexing without mux option", () => {
   const config = buildSingboxClientConfig(HY2, { mux: true });
-  assert.equal(config.outbounds[0].mux, undefined);
+  assert.equal(config.outbounds[0].multiplex, undefined);
 });
 
-test("ech option enables encrypted client hello with PQ signature schemes", () => {
+test("ech option enables encrypted client hello", () => {
   const config = buildSingboxClientConfig(TROJAN_WS, { ech: true });
-  assert.deepEqual(config.outbounds[0].tls.ech, {
-    enabled: true,
-    pq_signature_schemes_enabled: true,
-  });
+  assert.deepEqual(config.outbounds[0].tls.ech, { enabled: true });
   const plain = buildSingboxClientConfig(TROJAN_WS);
   assert.equal(plain.outbounds[0].tls.ech, undefined);
 });

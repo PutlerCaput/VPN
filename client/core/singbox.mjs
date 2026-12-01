@@ -96,15 +96,12 @@ export function outboundFor(link, options = {}) {
   // packets, making flow patterns less recognisable; Hysteria2 multiplexes
   // natively.
   if (options.mux === true && link.core !== "hysteria2") {
-    outbound.mux = { enabled: true, protocol: "smux", padding: true };
+    outbound.multiplex = { enabled: true, protocol: "smux", padding: true };
   }
-  // ECH hides the SNI from DPI and can enable post-quantum signature
-  // schemes; it applies to transports with a real TLS server (Trojan-WS/CDN).
+  // ECH hides the SNI from DPI; sing-box 1.13+ enables post-quantum key
+  // exchange by default, so no extra flag is needed.
   if (options.ech === true && link.core === "trojan-ws") {
-    outbound.tls.ech = {
-      enabled: true,
-      pq_signature_schemes_enabled: true,
-    };
+    outbound.tls.ech = { enabled: true };
   }
   return outbound;
 }

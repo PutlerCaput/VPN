@@ -156,7 +156,7 @@
           const configs = orderForFailover(parseSubscription(await response.text()));
           if (configs.length === 0) throw new Error("в подписке нет конфигураций");
           render(configs);
-          runner = new FailoverRunner(configs, (config) => bridge.connect(buildSingboxClientConfig(config)), {
+          runner = new FailoverRunner(configs, (config) => bridge.connect(buildSingboxClientConfig(config, { mux: true, ech: true })), {
             onEvent: (event) => {
               if (event.type === "connected") {
                 markActive(event.config);
