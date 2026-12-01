@@ -149,6 +149,7 @@ def scan_file(path: Path) -> list[tuple[int, str]]:
         ".woff2",
         ".ttf",
         ".mp4",
+        ".srs",
     }
     if b"\0" in data:
         if binary_asset:
