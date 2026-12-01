@@ -25,17 +25,17 @@ logger = logging.getLogger(__name__)
 router = Router(name="amnezia")
 
 INTRO = (
-    "🛰 <b>AmneziaWG</b> — второй протокол с маскировкой трафика от блокировок. "
-    "У каждого устройства свой ключ: его можно удалить, не трогая остальные.\n\n"
-    "Подходит для приложения AmneziaVPN (Android, iPhone, Windows, macOS, Linux), "
-    "приложений AmneziaWG и роутеров с поддержкой AmneziaWG. Трафик входит "
+    "🛰 <b>Дополнительный канал</b> — отдельный ключ для каждого устройства: "
+    "его можно удалить, не трогая остальные.\n\n"
+    "Подходит для приложений (Android, iPhone, Windows, macOS, Linux) "
+    "и роутеров, поддерживающих импорт конфигурации. Трафик входит "
     "в общий лимит тарифа."
 )
 NOT_CONNECTED = (
-    "AmneziaWG пока не подключён на сервере. Пользуйтесь конфигурацией из "
+    "Дополнительный канал пока не подключён на сервере. Пользуйтесь конфигурацией из "
     "«🔐 Моя конфигурация»."
 )
-UNAVAILABLE = "⚠️ Сервер AmneziaWG временно недоступен. Попробуйте позже."
+UNAVAILABLE = "⚠️ Сервер дополнительного канала временно недоступен. Попробуйте позже."
 
 
 def menu_kb(devices: list[dict[str, Any]], can_add: bool) -> InlineKeyboardMarkup:
@@ -57,7 +57,7 @@ def menu_kb(devices: list[dict[str, Any]], can_add: bool) -> InlineKeyboardMarku
             ]
         )
     rows.append(
-        [InlineKeyboardButton(text="📲 Скачать AmneziaVPN", url=AMNEZIA_APP_URL)]
+        [InlineKeyboardButton(text="📲 Скачать приложение", url=AMNEZIA_APP_URL)]
     )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -84,7 +84,8 @@ async def _active_user(
         return None
     if user["status"] != "active":
         await message.answer(
-            "AmneziaWG доступен при активной подписке. Продлить — «💳 Оплата»."
+            "Дополнительный канал доступен при активной подписке. "
+            "Продлить — «💳 Оплата»."
         )
         return None
     return user
@@ -117,15 +118,15 @@ async def send_device_config(
     await message.answer_document(
         BufferedInputFile(config.encode(), filename=f"cyberdefency-{device_id}.conf"),
         caption=(
-            f"📥 <b>{html_escape(name)}</b>: файл AmneziaWG.\n"
-            "В AmneziaVPN добавьте подключение из файла или отсканируйте QR-код "
+            f"📥 <b>{html_escape(name)}</b>: файл конфигурации.\n"
+            "В приложении добавьте подключение из файла или отсканируйте QR-код "
             "ниже с другого экрана. Файл и QR — только для этого устройства: "
             "не пересылайте их."
         ),
     )
     await message.answer_photo(
-        BufferedInputFile(render_qr_png(config), filename="amneziawg.png"),
-        caption=f"QR-код AmneziaWG: {html_escape(name)}",
+        BufferedInputFile(render_qr_png(config), filename="config-qr.png"),
+        caption=f"QR-код: {html_escape(name)}",
     )
 
 
@@ -172,7 +173,7 @@ async def cb_awg(callback: CallbackQuery, services: Services) -> None:
             )
             return
         except AwgInactiveError:
-            await message.answer("AmneziaWG доступен при активной подписке.")
+            await message.answer("Дополнительный канал доступен при активной подписке.")
             return
         except AwgError:
             logger.warning("awg_add_failed")
@@ -202,7 +203,7 @@ async def cb_awg(callback: CallbackQuery, services: Services) -> None:
             return
         await message.answer(
             f"Удалить ключ «{html_escape(str(target['name']))}»? Подключение "
-            "AmneziaWG на этом устройстве сразу перестанет работать.",
+            "Доступ на этом устройстве сразу перестанет работать.",
             reply_markup=delete_confirm_kb(device_id),
         )
     elif action == "delyes" and device_id is not None:

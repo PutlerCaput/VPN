@@ -52,6 +52,8 @@ async def show_referral(message: Message, services: Services) -> None:
         f"первой оплаты вы получите <b>+{days_text(inviter)}</b>, "
         f"а он — <b>+{days_text(invitee)}</b> к подписке.\n\n"
         f"Ваша ссылка:\n<code>{link}</code>\n\n"
-        f"Приглашено: <b>{invited}</b>\nНачислено бонусных дней: <b>{bonus}</b>",
+        f"Приглашено: <b>{invited}</b>\nНачислено бонусных дней: <b>{bonus}</b>\n\n"
+        "<i>Бонусные дни не обмениваются на деньги и не возвращаются "
+        "(п. 3.7 оферты).</i>",
         reply_markup=share_kb(link),
     )
