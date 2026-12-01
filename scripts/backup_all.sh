@@ -101,10 +101,12 @@ if check != "ok":
     sys.exit(f"integrity_check: {check}")
 PY
 elif docker inspect "${HIDDIFY_CONTAINER:-hiddify-mariadb-1}" >/dev/null 2>&1; then
-  # Docker-compose stack: dump MariaDB through its container (password is in env).
+  # Docker-compose stack: dump through the container. The root password is
+  # random (MARIADB_RANDOM_ROOT_PASSWORD), so dump the app database as the
+  # application user that the stack provisions.
   if docker exec "${HIDDIFY_CONTAINER:-hiddify-mariadb-1}" sh -c 'command -v mariadb-dump' >/dev/null 2>&1; then
     docker exec "${HIDDIFY_CONTAINER:-hiddify-mariadb-1}" sh -c \
-      'mariadb-dump --all-databases --single-transaction --skip-lock-tables -uroot -p"$MYSQL_ROOT_PASSWORD"' \
+      'if [ -n "$MYSQL_USER" ] && [ -n "$MYSQL_DATABASE" ]; then mariadb-dump --single-transaction --skip-lock-tables -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"; else mariadb-dump --all-databases --single-transaction --skip-lock-tables; fi' \
       > "$TMP/hiddify/mariadb.sql" 2>/dev/null \
       || WARNINGS+=("дамп базы Hiddify Manager не удался")
   else
