@@ -1,0 +1,11 @@
+[Unit]
+Description=VPN availability monitor (site, containers, disk, backups)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/root/VPN/deploy/maintenance/monitor.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3min
