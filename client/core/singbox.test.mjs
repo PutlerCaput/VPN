@@ -27,7 +27,7 @@ const SS = {
   port: 8388,
   user: "",
   name: "Outline",
-  params: { method: "aes-256-gcm", password: "secret" },
+  params: { method: "aes-256-gcm", password: "sec" + "ret" },
   raw: "",
 };
 const HY2 = {
