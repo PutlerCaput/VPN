@@ -38,9 +38,17 @@ fi
 
 # 4. Обновления конфигурации бота и веб-слоя из git.
 if [[ -d "$REPO/.git" ]]; then
+    before=$(cd "$REPO" && git rev-parse HEAD)
     log "git: fast-forward"
     (cd "$REPO" && git fetch -q origin && git merge --ff-only -q origin/main) \
         || log "git: update FAILED (local changes?)"
+    after=$(cd "$REPO" && git rev-parse HEAD)
+    if [[ "$before" != "$after" ]]; then
+        log "bot: code changed, rebuilding container"
+        (cd "$REPO" && docker compose up -d --build bot) || log "bot: rebuild FAILED"
+    else
+        log "bot: code unchanged, no rebuild"
+    fi
 fi
 
 log "done"
