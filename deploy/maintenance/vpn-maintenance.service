@@ -1,0 +1,10 @@
+[Unit]
+Description=VPN project maintenance (geodata, container images, OS packages, git)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/root/VPN/deploy/maintenance/auto_update.sh
+Nice=10
+IOSchedulingClass=idle
