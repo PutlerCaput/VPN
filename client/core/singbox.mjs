@@ -17,14 +17,17 @@ const DEFAULT_LOCAL_PORT = 1080;
 /**
  * Convert one link into the matching sing-box outbound.
  * @param {LinkConfig} link
+ * @param {{ mux?: boolean, ech?: boolean }} [options] mux: smux multiplexing
+ *   with padding; ech: encrypted client hello with PQ signature schemes.
  * @returns {Record<string, unknown>}
  */
-export function outboundFor(link) {
+export function outboundFor(link, options = {}) {
   const tag = "vpn";
   const params = link.params || {};
+  let outbound;
   switch (link.core) {
     case "reality":
-      return {
+      outbound = {
         type: "vless",
         tag,
         server: link.host,
@@ -42,8 +45,9 @@ export function outboundFor(link) {
           },
         },
       };
+      break;
     case "trojan-ws":
-      return {
+      outbound = {
         type: "trojan",
         tag,
         server: link.host,
@@ -56,8 +60,9 @@ export function outboundFor(link) {
           headers: { Host: params.host || params.sni || link.host },
         },
       };
+      break;
     case "hysteria2":
-      return {
+      outbound = {
         type: "hysteria2",
         tag,
         server: link.host,
@@ -73,8 +78,9 @@ export function outboundFor(link) {
             }
           : {}),
       };
+      break;
     case "shadowsocks":
-      return {
+      outbound = {
         type: "shadowsocks",
         tag,
         server: link.host,
@@ -82,9 +88,25 @@ export function outboundFor(link) {
         method: params.method,
         password: params.password,
       };
+      break;
     default:
       throw new Error(`unsupported transport: ${link.core}`);
   }
+  // smux multiplexes many streams inside one masked tunnel and pads the
+  // packets, making flow patterns less recognisable; Hysteria2 multiplexes
+  // natively.
+  if (options.mux === true && link.core !== "hysteria2") {
+    outbound.mux = { enabled: true, protocol: "smux", padding: true };
+  }
+  // ECH hides the SNI from DPI and can enable post-quantum signature
+  // schemes; it applies to transports with a real TLS server (Trojan-WS/CDN).
+  if (options.ech === true && link.core === "trojan-ws") {
+    outbound.tls.ech = {
+      enabled: true,
+      pq_signature_schemes_enabled: true,
+    };
+  }
+  return outbound;
 }
 
 /**
@@ -95,6 +117,10 @@ export function outboundFor(link) {
  */
 export function buildSingboxClientConfig(link, options = {}) {
   const geoSplit = buildGeoSplit({ ruPackages: options.ruPackages });
+  const outboundOptions = {
+    mux: options.mux === true,
+    ech: options.ech === true,
+  };
   return {
     log: { level: "warn" },
     inbounds: [
@@ -105,7 +131,10 @@ export function buildSingboxClientConfig(link, options = {}) {
         listen_port: options.localPort ?? DEFAULT_LOCAL_PORT,
       },
     ],
-    outbounds: [outboundFor(link), { type: "direct", tag: "direct" }],
+    outbounds: [
+      outboundFor(link, outboundOptions),
+      { type: "direct", tag: "direct" },
+    ],
     route: {
       rules: geoSplit.rules,
       final: "vpn",
