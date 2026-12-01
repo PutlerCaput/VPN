@@ -109,6 +109,8 @@ elif docker inspect "${HIDDIFY_CONTAINER:-hiddify-mariadb-1}" >/dev/null 2>&1; t
       'if [ -n "$MYSQL_USER" ] && [ -n "$MYSQL_DATABASE" ]; then mariadb-dump --single-transaction --skip-lock-tables -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"; else mariadb-dump --all-databases --single-transaction --skip-lock-tables; fi' \
       > "$TMP/hiddify/mariadb.sql" 2>/dev/null \
       || WARNINGS+=("нет базы Hiddify Manager ($HIDDIFY_DB): дамп не удался")
+    [[ -s "$TMP/hiddify/mariadb.sql" ]] \
+      || WARNINGS+=("нет базы Hiddify Manager ($HIDDIFY_DB): дамп пуст")
   else
     WARNINGS+=("нет базы Hiddify Manager ($HIDDIFY_DB): в контейнере нет mariadb-dump")
   fi
