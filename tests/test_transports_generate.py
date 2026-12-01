@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import stat
 import sys
@@ -265,3 +266,19 @@ def test_inventory_whitelist_mode_uses_whitelist_cover(tmp_path: Path) -> None:
     for node in inv.nodes:
         assert node.cover == generate.WHITELIST_COVERS[0]
         assert node.sni_rotation == ()
+
+
+def test_ss_link_is_outline_compatible() -> None:
+    link = generate.ss_link("aes-256-gcm", "secret", "1.2.3.4", 8388, "RU-1")
+    assert link.startswith("ss://")
+    userinfo, _, rest = link[5:].partition("@")
+    padded = userinfo + "=" * (-len(userinfo) % 4)
+    assert base64.urlsafe_b64decode(padded).decode() == "aes-256-gcm:secret"
+    assert rest == "1.2.3.4:8388#RU-1"
+
+
+def test_ss_link_rejects_bad_input() -> None:
+    with pytest.raises(ValueError, match="unsupported"):
+        generate.ss_link("rc4-md5", "x", "1.2.3.4", 8388)
+    with pytest.raises(ValueError, match="password"):
+        generate.ss_link("aes-256-gcm", "", "1.2.3.4", 8388)

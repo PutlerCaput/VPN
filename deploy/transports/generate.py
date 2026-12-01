@@ -18,6 +18,7 @@ repository. Nothing here is installed or validated against real VPS.
 from __future__ import annotations
 
 import argparse
+import base64
 import ipaddress
 import json
 import os
@@ -54,6 +55,31 @@ HYSTERIA2_PORT = 443
 TROJAN_WS_PATH = "/trojan"
 LISTEN_ALL = "0.0.0.0"  # nosec B104  # noqa: S104 - server JSON, not a bind
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Shadowsocks AEAD ciphers accepted by Outline and every current SS client.
+SS_METHODS = (
+    "aes-256-gcm",
+    "aes-128-gcm",
+    "chacha20-ietf-poly1305",
+    "2022-blake3-aes-256-gcm",
+    "2022-blake3-aes-128-gcm",
+)
+
+
+def ss_link(method: str, password: str, host: str, port: int, name: str = "") -> str:
+    """Outline-compatible SIP002 key: ``ss://base64url(method:password)@host:port#name``."""
+    if method not in SS_METHODS:
+        raise ValueError(f"unsupported shadowsocks method: {method}")
+    if not password:
+        raise ValueError("shadowsocks password must not be empty")
+    if not 1 <= port <= 65535:
+        raise ValueError("port must be within 1..65535")
+    userinfo = (
+        base64.urlsafe_b64encode(f"{method}:{password}".encode()).decode().rstrip("=")
+    )
+    fragment = f"#{quote(name)}" if name else ""
+    return f"ss://{userinfo}@{host}:{port}{fragment}"
+
 
 HOSTNAME = re.compile(r"^(?=.{4,253}$)([a-z0-9-]{1,63}\.)+[a-z]{2,63}$")
 KEY = re.compile(r"^[A-Za-z0-9_-]{43}$")

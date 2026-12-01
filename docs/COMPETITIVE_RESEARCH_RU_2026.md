@@ -34,6 +34,23 @@
 | Lantern / Psiphon | P2P-сеть, ротация IP | — | вне области (серверная сеть) |
 | PaperVPN / The Ins | гарантия возврата, рефералы | trial есть | реферальная программа, возврат |
 
+## Семь целевых сервисов — детально
+
+| Сервис | Протоколы / механика | Что ценного | Что берём |
+|---|---|---|---|
+| **Amnezia VPN** | AmneziaWG (WG + обфускация), VLESS Reality, self-hosted, аудиты 7ASecurity | «свой сервер за минуты» | уже есть (AWG + Reality) |
+| **Red Shield VPN** | RedLink (маскировка в случайные UDP), RedLink TLS / TLS Plus (VLESS + TLS) | UDP-обфускация + TLS-маскировка | уже есть (Hysteria2 + Reality) |
+| **BlancVPN** | Outline (Shadowsocks), V2Ray, WireGuard, OpenVPN; 50+ локаций; сервер в РФ | мультипротокол + RU-выход | мультипротокол есть; RU-выход — продуктовое |
+| **Ural VPN** | тарифы под задачи (YouTube/стриминг, RU-сайты из-за рубежа) | сегментация тарифов | биллинг-идея |
+| **LibraVPN** | split tunneling, Android TV, роутеры, 8 серверов, аудит | клиентский охват | split tunneling есть; TV/роутеры — вне Tauri |
+| **Vepen.online** | «умный VPN», 36 стран, 10 устройств, 300 Мбит/с | автовыбор сервера | failover есть |
+| **Outline VPN (Jigsaw)** | Shadowsocks + access keys `ss://`, Outline Manager, аудиты Cure53 | выдача ключом без панели | **генерация `ss://`-ключей** |
+
+Вывод: по протоколам и клиентским фичам мы уже не уступаем всем семи. Единственное
+недостающее в коде — **формат ключа Outline (`ss://`, SIP002)**: он даёт выдачу
+доступа одним ключом, совместимым с Outline-клиентом и любым Shadowsocks-клиентом,
+без привязки к панели. Реализовано в `deploy/transports/generate.py: ss_link()`.
+
 ## Приоритеты внедрения
 
 1. **Split tunneling** — клиентское ядро (`client/core/split-tunnel.mjs`), список
