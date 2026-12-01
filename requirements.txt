@@ -9,7 +9,7 @@ aiohttp-socks==0.10.2
 prometheus-client==0.21.0
 PyJWT==2.15.1
 pywebpush==2.0.3
-qrcode[pil]==7.4.2
+qrcode[pil]==8.2
 python-dotenv==1.2.4
 sqlcipher3-binary==0.6.0
 cryptography==50.0.2
