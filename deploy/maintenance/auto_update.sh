@@ -6,6 +6,13 @@ set -euo pipefail
 REPO="${REPO:-/root/VPN}"
 log() { printf '[%s] %s\n' "$(date -Is)" "$*"; }
 
+# Never let a package ask questions: an interactive debconf prompt (for example
+# console-setup) blocks dpkg and leaves apt holding its lock for hours.
+export DEBIAN_FRONTEND=noninteractive
+export DEBCONF_NONINTERACTIVE_SEEN=true
+export APT_LISTCHANGES_FRONTEND=none
+export NEEDRESTART_MODE=a
+
 # 1. Геоданные маршрутизации (geosite/geoip/security) — без перезапуска.
 if [[ -x "$REPO/deploy/xray/update_geodata.sh" ]]; then
     log "geodata: start"
@@ -28,10 +35,14 @@ fi
 
 # 3. Пакеты ОС и обновления безопасности.
 if command -v apt-get >/dev/null 2>&1; then
-    log "apt: update"
-    DEBIAN_FRONTEND=noninteractive apt-get update -qq
-    log "apt: upgrade"
-    DEBIAN_FRONTEND=noninteractive apt-get -y -qq upgrade
+    if fuser -s /var/lib/dpkg/lock-frontend 2>/dev/null; then
+        log "apt: lock is held by another process, skip this run"
+    else
+        log "apt: update"
+        apt-get update -qq
+        log "apt: upgrade"
+        apt-get -y -qq upgrade
+    fi
 else
     log "apt: not available, skip"
 fi
