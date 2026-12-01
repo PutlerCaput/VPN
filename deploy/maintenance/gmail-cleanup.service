@@ -1,0 +1,12 @@
+[Unit]
+Description=Weekly Gmail SPAM/PROMOTIONS cleanup (protected mail is kept)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/VPN
+ExecStart=/usr/bin/python3 /root/VPN/scripts/gmail_cleanup.py kuklusclan1488@gmail.com --apply
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=30min
