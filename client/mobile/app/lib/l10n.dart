@@ -17,6 +17,13 @@ class L10n {
 
   static const supported = ['ru', 'en', 'zh'];
 
+  /// Reads the current locale from MaterialApp (no delegate required).
+  static L10n of(BuildContext context) {
+    final locale = Localizations.maybeLocaleOf(context);
+    final language = locale?.languageCode ?? 'ru';
+    return L10n(supported.contains(language) ? language : 'ru');
+  }
+
   static const Map<String, String> _ru = {
     'app_name': 'Cyberdefency',
     'subscription_hint': 'Вставьте ссылку подписки',
@@ -89,24 +96,4 @@ class L10n {
 
 extension L10nX on BuildContext {
   L10n get l10n => L10n.of(this);
-}
-
-extension L10nStatic on L10n {
-  static L10n of(BuildContext context) =>
-      Localizations.of<L10n>(context, L10n) ??
-      L10n('ru');
-}
-
-class L10nDelegate extends LocalizationsDelegate<L10n> {
-  const L10nDelegate();
-
-  @override
-  bool isSupported(Locale locale) =>
-      L10n.supported.contains(locale.languageCode);
-
-  @override
-  Future<L10n> load(Locale locale) async => L10n(locale.languageCode);
-
-  @override
-  bool shouldReload(L10nDelegate old) => false;
 }

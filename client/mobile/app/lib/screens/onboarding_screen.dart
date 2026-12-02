@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_sing_box/flutter_sing_box.dart';
 import 'package:http/http.dart' as http;
 import 'package:vpn_client_core/subscription.dart';
 
@@ -42,6 +43,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return;
       }
       await Storage.instance.saveSubscriptionUrl(url);
+      // Hand the subscription to the sing-box engine as a profile as well;
+      // failure here must not block the app: our own core parsed it already.
+      try {
+        await ProfileService().importProfile(
+          subscribeLink: Uri.parse(url),
+          name: 'default',
+          userAgent: 'Cyberdefency/0.1',
+        );
+      } on Object {
+        // ignored: the parsed configs above are the source of truth
+      }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => HomeScreen(configs: configs)),
