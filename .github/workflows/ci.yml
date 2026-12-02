@@ -19,7 +19,7 @@ jobs:
     env:
       SECRETS_DIR: /nonexistent
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -87,7 +87,7 @@ jobs:
     env:
       SECRETS_DIR: /nonexistent
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: System tools the scripts call (age for the backup tests)
         run: |
           apt-get update -q
@@ -115,7 +115,7 @@ jobs:
       run:
         working-directory: ${{ matrix.app }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -138,7 +138,7 @@ jobs:
       run:
         working-directory: client/mobile/core
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: stable
@@ -154,7 +154,7 @@ jobs:
       run:
         working-directory: client
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -165,7 +165,7 @@ jobs:
     timeout-minutes: 30
     needs: [python, frontends]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - name: Build bot image
         run: docker build --target bot -t node-rental-bot:ci .
