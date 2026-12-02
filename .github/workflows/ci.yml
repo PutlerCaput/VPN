@@ -130,6 +130,22 @@ jobs:
           if grep -rniE '\bVPN\b|обход|анонимн|proxy' src --include='*.ts' --include='*.tsx'; then exit 1; fi
           if grep -rn 'dangerouslySetInnerHTML' src; then exit 1; fi
 
+  mobile-core:
+    # Dart port of the client core: subscription parsing and failover.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client/mobile/core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: dart analyze
+      - run: dart test
+
   client:
     # Dependency-free ES modules: node --test needs no install step.
     runs-on: ubuntu-24.04
