@@ -16,7 +16,7 @@ dependencies:
   shared_preferences: ^2.2.0
   # sing-box engine. flutter_sing_box exposes VPNService on Android and the
   # Network Extension on iOS; v2ray_box is the fallback choice.
-  flutter_sing_box: ^1.5.9
+  flutter_sing_box: ^1.1.0
   intl: ^0.19.0
   http: ^1.2.0
 
@@ -27,12 +27,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  fonts:
-    - family: Manrope
-      fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Manrope-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Manrope-Bold.ttf
-          weight: 700
