@@ -1,0 +1,7 @@
+name: vpn_client_core
+description: Dart port of client/core (subscription parsing and failover) for mobile.
+version: 0.1.0
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dev_dependencies:
+  test: ^1.25.0
