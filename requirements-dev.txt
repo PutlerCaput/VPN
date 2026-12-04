@@ -1,12 +1,12 @@
 -r requirements.txt
 -r landing/requirements.txt
-pytest==9.0.3
-pytest-asyncio==1.4.1.post1
+pytest==9.2.0
+pytest-asyncio==1.5.0
 pytest-aiohttp==1.1.1
-ruff==0.7.4
+ruff==0.17.6
 mypy==1.13.0
-bandit==1.7.10
-pip-audit==2.7.3
-pre-commit==4.0.1
+bandit==1.9.4
+pip-audit==2.10.1
+pre-commit==4.7.0
 # Brand images: scripts/build_brand_assets.py and tests/test_brand.py
 pillow==13.0.0
