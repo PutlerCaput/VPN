@@ -168,6 +168,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               ' · '
                               '${l10n.t('download')}: ${_bytes(stats.downloadBytes)}',
                             ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '↑ ${_bytes(stats.uploadSpeed)}/s'
+                              ' ↓ ${_bytes(stats.downloadSpeed)}/s',
+                            ),
                           ],
                         ),
                       ),
