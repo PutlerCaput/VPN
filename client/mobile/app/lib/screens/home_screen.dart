@@ -22,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final VpnService _vpn = VpnService();
   late final FailoverRunner _runner;
   bool _busy = false;
+  String? _error;
 
   @override
   void initState() {
@@ -41,8 +42,14 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       if (_vpn.connected) {
         await _vpn.disconnect();
+        _error = null;
       } else {
-        await _runner.connect();
+        final chosen = await _runner.connect();
+        if (chosen == null) {
+          _error = _vpn.lastError ?? 'Не удалось подключиться ни к одному серверу';
+        } else {
+          _error = null;
+        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -148,15 +155,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 12),
                       ValueListenableBuilder<ConnectionStats>(
                         valueListenable: _vpn.stats,
-                        builder: (context, stats, _) => Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        builder: (context, stats, _) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               '${l10n.t('connected_for')}: '
                               '${_format(stats.connectedFor)}',
                             ),
+                            const SizedBox(height: 4),
                             Text(
-                              '${l10n.t('upload')}: ${_bytes(stats.uploadBytes)} · '
+                              '${l10n.t('upload')}: ${_bytes(stats.uploadBytes)}'
+                              ' · '
                               '${l10n.t('download')}: ${_bytes(stats.downloadBytes)}',
                             ),
                           ],
@@ -166,6 +175,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 24),
             ],
           ),

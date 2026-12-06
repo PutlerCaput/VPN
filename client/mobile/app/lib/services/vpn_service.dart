@@ -29,13 +29,20 @@ class VpnService {
 
   late final ValueNotifier<ConnectionStats> stats;
   bool connected = false;
+  String? lastError;
   LinkConfig? current;
   DateTime? _connectedAt;
   Timer? _ticker;
 
   Future<bool> connect(LinkConfig config) async {
-    await _engine.init();
-    await _engine.startVpn();
+    try {
+      await _engine.init();
+      await _engine.startVpn();
+    } on Object catch (error) {
+      lastError = '$error';
+      rethrow;
+    }
+    lastError = null;
     connected = true;
     current = config;
     _connectedAt = DateTime.now();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:vpn_client_core/subscription.dart';
 
@@ -86,6 +87,11 @@ class _CyberdefencyAppState extends State<CyberdefencyApp> {
           themeMode: ThemeMode.dark,
           locale: Locale(language),
           supportedLocales: const [Locale('ru'), Locale('en'), Locale('zh')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: home,
         );
       },

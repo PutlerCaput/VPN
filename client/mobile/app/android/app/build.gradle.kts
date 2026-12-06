@@ -53,4 +53,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // flutter_sing_box stores profiles in MMKV and requires prior initialization.
+    implementation("com.tencent:mmkv:2.4.0")
 }
