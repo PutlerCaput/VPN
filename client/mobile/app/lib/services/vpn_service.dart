@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_v2ray/flutter_v2ray.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:vpn_client_core/subscription.dart';
 
 /// Live counters from the engine (V2RayStatus).
@@ -123,6 +125,10 @@ class VpnService {
       // The plugin disables sniffing: without it Xray cannot answer DNS from
       // the tunnel, and UDP DNS cannot cross a gRPC transport. DoH is used so
       // the engine resolves over TCP inside the tunnel.
+      // tun2socks dials V2rayConfig.LOCAL_SOCKS5_PORT (10808); the parser keeps
+      // 1080, so the two never met and every packet was dropped.
+      parsed.inbound['port'] = 10808;
+      parsed.inbound['listen'] = '127.0.0.1';
       parsed.inbound['sniffing'] = {
         'enabled': true,
         'destOverride': ['http', 'tls'],
@@ -135,9 +141,19 @@ class VpnService {
           'https://8.8.8.8/dns-query',
         ],
       };
+      final fullConfig = parsed.getFullConfiguration();
+      // Debug aid: dump the effective config into the app's external files dir.
+      try {
+        final external = await getExternalStorageDirectory();
+        if (external != null) {
+          File('${external.path}/xray-config.json').writeAsStringSync(fullConfig);
+        }
+      } on Object {
+        // diagnostics only
+      }
       await _client.startV2Ray(
         remark: config.name,
-        config: parsed.getFullConfiguration(),
+        config: fullConfig,
         proxyOnly: false,
       );
     } on Object catch (error) {
