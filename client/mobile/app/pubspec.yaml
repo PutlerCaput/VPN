@@ -21,6 +21,7 @@ dependencies:
   flutter_sing_box: ^1.1.0
   intl: ^0.20.3
   http: ^1.2.0
+  path_provider: ^2.1.0
 
 dev_dependencies:
   flutter_test:

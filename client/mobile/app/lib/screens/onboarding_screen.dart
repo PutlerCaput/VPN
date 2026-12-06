@@ -46,13 +46,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       // Hand the subscription to the sing-box engine as a profile as well;
       // failure here must not block the app: our own core parsed it already.
       try {
-        await ProfileService().importProfile(
+        final profile = await ProfileService().importProfile(
           subscribeLink: Uri.parse(url),
           name: 'default',
           userAgent: 'Cyberdefency/0.1',
         );
-      } on Object {
-        // ignored: the parsed configs above are the source of truth
+        // Without selecting the profile sing-box starts with an empty config.
+        ProfileStorage().setSelectedProfile(profile.id);
+      } on Object catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _error = 'Профиль не импортирован: $error';
+          _busy = false;
+        });
+        return;
       }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
