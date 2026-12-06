@@ -38,8 +38,10 @@ class VpnService {
   LinkConfig? current;
   int _reconnectAttempts = 0;
   Timer? _reconnectTimer;
+  Timer? _watchdog;
 
   void _handleStatus(V2RayStatus status) {
+    debugPrint('[vpn] state=${status.state} up=${status.uploadSpeed} down=${status.downloadSpeed}');
     stats.value = ConnectionStats(
       uploadBytes: status.upload,
       downloadBytes: status.download,
@@ -53,6 +55,32 @@ class VpnService {
     }
   }
 
+  /// Some OEMs kill the VPN service without reporting back; a watchdog probes
+  /// the live tunnel and reconnects when it is gone.
+  void _startWatchdog() {
+    _watchdog?.cancel();
+    _watchdog = Timer.periodic(const Duration(seconds: 30), (_) => _checkAlive());
+  }
+
+  Future<void> _checkAlive() async {
+    if (!connected || current == null) return;
+    try {
+      final delay = await _client.getConnectedServerDelay(
+        url: 'https://www.gstatic.com/generate_204',
+      );
+      debugPrint('[vpn] watchdog delay=$delay');
+      if (delay < 0) _recover();
+    } on Object {
+      _recover();
+    }
+  }
+
+  void _recover() {
+    if (!connected || current == null) return;
+    connected = false;
+    _scheduleReconnect();
+  }
+
   void _scheduleReconnect() {
     if (!autoReconnect || current == null) return;
     if (_reconnectAttempts >= 3) {
@@ -62,8 +90,15 @@ class VpnService {
     _reconnectAttempts++;
     final config = current!;
     _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(Duration(seconds: 2 * _reconnectAttempts), () {
-      connect(config).catchError((Object _) {});
+    _reconnectTimer = Timer(Duration(seconds: 3 * _reconnectAttempts), () async {
+      // The native service must be stopped first, otherwise the engine is left
+      // in a half-initialised state and the tunnel silently dies.
+      try {
+        await _client.stopV2Ray();
+      } on Object {
+        // already stopped
+      }
+      await connect(config).catchError((Object _) => false);
     });
   }
 
@@ -93,7 +128,12 @@ class VpnService {
         'destOverride': ['http', 'tls'],
       };
       parsed.dns = {
-        'servers': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query'],
+        'servers': [
+          // DoH is resolved over TCP inside the tunnel; the native side adds a
+          // placeholder DNS address for Android itself.
+          'https://1.1.1.1/dns-query',
+          'https://8.8.8.8/dns-query',
+        ],
       };
       await _client.startV2Ray(
         remark: config.name,
@@ -104,15 +144,18 @@ class VpnService {
       lastError = '$error';
       rethrow;
     }
+    debugPrint('[vpn] connected to ${config.name.isEmpty ? config.host : config.name}');
     lastError = null;
     connected = true;
     current = config;
     _reconnectAttempts = 0;
+    _startWatchdog();
     return true;
   }
 
   Future<void> disconnect() async {
     autoReconnect = false;
+    _watchdog?.cancel();
     _reconnectTimer?.cancel();
     await _client.stopV2Ray();
     connected = false;
@@ -137,6 +180,7 @@ class VpnService {
   }
 
   void dispose() {
+    _watchdog?.cancel();
     _reconnectTimer?.cancel();
     stats.dispose();
   }

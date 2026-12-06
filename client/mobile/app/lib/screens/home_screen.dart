@@ -4,6 +4,8 @@ import 'package:vpn_client_core/subscription.dart';
 
 import '../l10n.dart';
 import '../services/vpn_service.dart';
+import '../services/system.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme.dart';
 import 'servers_screen.dart';
 import 'settings_screen.dart';
@@ -49,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _error = _vpn.lastError ?? 'Не удалось подключиться ни к одному серверу';
         } else {
           _error = null;
+          _maybeShowBatteryHint();
         }
       }
     } finally {
@@ -192,6 +195,36 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _maybeShowBatteryHint() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('battery_hint_shown') ?? false) return;
+    await prefs.setBool('battery_hint_shown', true);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Фоновая работа'),
+        content: const Text(
+          'Чтобы VPN не отключался системой, разрешите приложению работу без '
+          'ограничений батареи.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Позже'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              SystemBridge.openBatterySettings();
+            },
+            child: const Text('Разрешить'),
+          ),
+        ],
       ),
     );
   }

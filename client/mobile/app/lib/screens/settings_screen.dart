@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
+import '../services/system.dart';
 import '../services/storage.dart';
 
 /// Language, kill switch, per-app routing (Android only), theme (dark only).
@@ -71,6 +72,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (value) async {
                 await Storage.instance.setKillSwitch(value);
                 setState(() => _killSwitch = value);
+                if (value) {
+                  // Android-native kill switch: always-on VPN + lockdown.
+                  await SystemBridge.openVpnSettings();
+                }
               },
             ),
           ),
