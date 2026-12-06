@@ -31,8 +31,13 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     compileOptions {
-        // flutter_sing_box (libbox) requires core library desugaring.
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -66,6 +71,4 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-    // flutter_sing_box stores profiles in MMKV and requires prior initialization.
-    implementation("com.tencent:mmkv:2.4.0")
 }

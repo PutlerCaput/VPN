@@ -10,7 +10,6 @@
 
     <application
         android:label="Cyberdefency"
-        android:name=".App"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false">
 

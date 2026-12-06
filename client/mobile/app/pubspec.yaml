@@ -16,9 +16,8 @@ dependencies:
     path: ../core
   flutter_secure_storage: ^9.0.0
   shared_preferences: ^2.2.0
-  # sing-box engine. flutter_sing_box exposes VPNService on Android and the
-  # Network Extension on iOS; v2ray_box is the fallback choice.
-  flutter_sing_box: ^1.1.0
+  # Xray-based VPN engine (VPN mode + proxy mode, share-link parsing).
+  flutter_v2ray: ^1.0.10
   intl: ^0.20.3
   http: ^1.2.0
   path_provider: ^2.1.0
