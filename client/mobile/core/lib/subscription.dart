@@ -114,6 +114,10 @@ LinkConfig? parseSsLink(String trimmed) {
 }
 
 /// Parse one share link; returns ``null`` when unsupported or malformed.
+/// Hiddify adds placeholder links with this fake SNI ("expiring" banners);
+/// they never connect and must not reach the server list.
+const _placeholderSni = 'fake_ip_for_sub_link';
+
 LinkConfig? parseLink(String link) {
   final trimmed = link.trim();
   if (trimmed.isEmpty) return null;

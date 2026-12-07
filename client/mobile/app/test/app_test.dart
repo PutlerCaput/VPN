@@ -45,11 +45,12 @@ void main() {
       parseLink('trojan://secret@1.2.3.4:8443?security=tls&type=ws#TROJAN')!,
     ]);
     await tester.pumpWidget(
-      MaterialApp(home: ServersScreen(configs: configs)),
+      MaterialApp(home: ServersScreen(configs: configs, enableProbes: false)),
     );
     await tester.pump();
-    expect(find.text('NL1'), findsOneWidget);
-    expect(find.text('REALITY'), findsOneWidget);
+    // Links are grouped by endpoint: two ports of the same host render as two rows.
+    expect(find.text('1.2.3.4'), findsNWidgets(2));
+    expect(find.textContaining('REALITY'), findsOneWidget);
   });
 
   test('l10n fallback returns russian strings', () {

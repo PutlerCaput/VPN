@@ -6,6 +6,11 @@ import 'package:vpn_client_core/subscription.dart';
 ///
 /// The native service replaces `inbounds` with a TUN inbound bound to the
 /// descriptor created by `VpnService`.
+final RegExp _ipv4 = RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}$');
+
+bool _isIpAddress(String value) =>
+    _ipv4.hasMatch(value) || value.contains(':') && !value.contains('.');
+
 String buildXrayConfig(LinkConfig config) {
   final stream = <String, dynamic>{
     'network': 'tcp',
@@ -60,9 +65,13 @@ String buildXrayConfig(LinkConfig config) {
     };
   } else if (security == 'tls') {
     stream['security'] = 'tls';
+    final serverName = config.params['sni'] ?? config.host;
     stream['tlsSettings'] = {
-      'serverName': config.params['sni'] ?? config.host,
+      'serverName': serverName,
       'fingerprint': config.params['fp'] ?? 'chrome',
+      // Links that point at a bare IP carry no matching certificate name;
+      // Hiddify itself marks them "insecure".
+      if (_isIpAddress(serverName)) 'allowInsecure': true,
       if ((config.params['alpn'] ?? '').isNotEmpty)
         'alpn': config.params['alpn']!.split(','),
     };

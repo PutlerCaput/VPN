@@ -23,10 +23,18 @@ class ServerGroup {
 /// Servers from the subscription, grouped by endpoint, with live TCP delay
 /// probes. Tapping a server opens its transport variants.
 class ServersScreen extends StatefulWidget {
-  const ServersScreen({super.key, required this.configs, this.current});
+  const ServersScreen({
+    super.key,
+    required this.configs,
+    this.current,
+    this.enableProbes = true,
+  });
 
   final List<LinkConfig> configs;
   final LinkConfig? current;
+
+  /// Delay probes are network calls; widget tests switch them off.
+  final bool enableProbes;
 
   @override
   State<ServersScreen> createState() => _ServersScreenState();
@@ -48,7 +56,7 @@ class _ServersScreenState extends State<ServersScreen> {
   void initState() {
     super.initState();
     _groups = _group(widget.configs);
-    _probeAll();
+    if (widget.enableProbes) _probeAll();
   }
 
   List<ServerGroup> _group(List<LinkConfig> configs) {
