@@ -117,7 +117,7 @@ class XrayVpnService : VpnService() {
             }
             val pfd = builder.establish() ?: throw IllegalStateException("establish() returned null")
             tunInterface = pfd
-            Engine.start(injectTun(configJson), pfd.fd)
+            Engine.start(injectTun(configJson), pfd.fd, geoAssetDir())
             running = true
             journal("tunnel started fd=${pfd.fd}")
             true
@@ -142,6 +142,31 @@ class XrayVpnService : VpnService() {
             .put("settings", JSONObject().put("name", "xray0").put("MTU", 1500))
         root.put("inbounds", JSONArray().put(tun))
         return root.toString()
+    }
+
+
+    /** Xray reads geoip.dat / geosite.dat from this directory. */
+    private fun geoAssetDir(): String {
+        val dir = java.io.File(filesDir, "geo")
+        val geoip = java.io.File(dir, "geoip.dat")
+        val geosite = java.io.File(dir, "geosite.dat")
+        if (!geoip.exists() || !geosite.exists()) {
+            dir.mkdirs()
+            copyAsset("geo/geoip.dat", geoip)
+            copyAsset("geo/geosite.dat", geosite)
+            journal("geo assets copied")
+        }
+        return dir.absolutePath
+    }
+
+    private fun copyAsset(assetPath: String, target: java.io.File) {
+        try {
+            assets.open(assetPath).use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
+        } catch (error: Exception) {
+            journal("cannot copy $assetPath: $error")
+        }
     }
 
     private fun stopCore() {

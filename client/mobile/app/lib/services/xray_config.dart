@@ -128,10 +128,15 @@ String buildXrayConfig(LinkConfig config) {
       {'tag': 'block', 'protocol': 'blackhole'},
     ],
     'routing': {
-      'domainStrategy': 'UseIP',
+      // Russian resources must keep working outside the tunnel: domain and IP
+      // rules send them to the direct outbound, everything else goes to VPN.
+      'domainStrategy': 'IPIfNonMatch',
       'rules': [
         {'type': 'field', 'protocol': ['dns'], 'outboundTag': 'dns-out'},
         {'type': 'field', 'port': '53', 'outboundTag': 'dns-out'},
+        {'type': 'field', 'ip': ['geoip:private'], 'outboundTag': 'direct'},
+        {'type': 'field', 'domain': ['geosite:category-ru'], 'outboundTag': 'direct'},
+        {'type': 'field', 'ip': ['geoip:ru'], 'outboundTag': 'direct'},
       ],
     },
   });

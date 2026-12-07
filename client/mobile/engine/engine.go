@@ -23,13 +23,19 @@ var (
 	instance *core.Instance
 )
 
-// Start launches Xray with the given JSON configuration and TUN descriptor.
-func Start(configJSON string, tunFd int32) error {
+// Start launches Xray with the given JSON configuration, TUN descriptor and
+// directory that holds geoip.dat / geosite.dat.
+func Start(configJSON string, tunFd int32, assetDir string) error {
 	if tunFd <= 0 {
 		return fmt.Errorf("invalid tun fd %d", tunFd)
 	}
 	if err := os.Setenv("XRAY_TUN_FD", strconv.Itoa(int(tunFd))); err != nil {
 		return err
+	}
+	if assetDir != "" {
+		if err := os.Setenv("XRAY_LOCATION_ASSET", assetDir); err != nil {
+			return err
+		}
 	}
 	configuration, err := serial.LoadJSONConfig(bytes.NewReader([]byte(configJSON)))
 	if err != nil {

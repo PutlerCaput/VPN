@@ -2,3 +2,5 @@
 build/
 # built by engine/build_engine.ps1
 android/app/libs/*.aar
+# downloaded geo databases (see assets/geo/README.md)
+android/app/src/main/assets/geo/*.dat
