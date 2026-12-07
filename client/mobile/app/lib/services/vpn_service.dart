@@ -82,6 +82,7 @@ class VpnService {
   }
 
   Future<void> disconnect() async {
+    debugPrint('[vpn] disconnect requested');
     autoReconnect = false;
     _reconnectTimer?.cancel();
     _ticker?.cancel();
@@ -139,7 +140,9 @@ class VpnService {
   /// Watchdog: the native service is the single source of truth.
   Future<void> _watch() async {
     if (!connected) return;
-    if (!await isRunning()) _scheduleReconnect();
+    final running = await isRunning();
+    debugPrint('[vpn] watchdog running=$running');
+    if (!running) _scheduleReconnect();
   }
 
   void _scheduleReconnect() {

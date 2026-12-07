@@ -37,26 +37,52 @@ class XrayVpnService : VpnService() {
 
     private var tunInterface: ParcelFileDescriptor? = null
 
+    /** Lifecycle journal that survives the process, for diagnosing stops. */
+    private fun journal(message: String) {
+        Log.i(TAG, message)
+        try {
+            val dir = getExternalFilesDir(null) ?: return
+            val file = java.io.File(dir, "service.log")
+            if (file.length() > 256 * 1024) file.delete()
+            file.appendText(
+                "${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())} $message\n"
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+
     override fun onCreate() {
         super.onCreate()
+        journal("onCreate")
         startForegroundSafe()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
+                journal("ACTION_START")
                 val config = intent.getStringExtra(EXTRA_CONFIG)
                 val bypass = intent.getStringArrayListExtra(EXTRA_BYPASS) ?: arrayListOf()
-                if (config.isNullOrEmpty() || !startTunnel(config, bypass)) {
+                if (config.isNullOrEmpty()) {
+                    journal("empty config -> stopSelf")
                     stopSelf()
                     return START_NOT_STICKY
                 }
+                if (!startTunnel(config, bypass)) {
+                    journal("startTunnel failed -> stopSelf")
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                journal("startTunnel ok, bypass=${bypass.size}")
             }
             ACTION_STOP -> {
+                journal("ACTION_STOP")
                 stopTunnel()
                 return START_NOT_STICKY
             }
             else -> {
+                journal("ACTION other -> stopSelf")
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -93,9 +119,10 @@ class XrayVpnService : VpnService() {
             tunInterface = pfd
             Engine.start(injectTun(configJson), pfd.fd)
             running = true
-            Log.i(TAG, "tunnel started, fd=${pfd.fd}")
+            journal("tunnel started fd=${pfd.fd}")
             true
         } catch (error: Exception) {
+            journal("startTunnel exception: $error")
             Log.e(TAG, "startTunnel failed", error)
             stopCore()
             false
@@ -132,6 +159,7 @@ class XrayVpnService : VpnService() {
     }
 
     private fun stopTunnel() {
+        journal("stopTunnel")
         stopCore()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -155,11 +183,13 @@ class XrayVpnService : VpnService() {
     }
 
     override fun onRevoke() {
+        journal("onRevoke (permission revoked)")
         stopTunnel()
         super.onRevoke()
     }
 
     override fun onDestroy() {
+        journal("onDestroy")
         stopCore()
         super.onDestroy()
     }
