@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:vpn_client_core/subscription.dart';
 
+import 'storage.dart';
 import 'xray_config.dart';
 
 /// Traffic counters shown on the home screen.
@@ -57,8 +58,12 @@ class VpnService {
       lastError = 'VPN-разрешение не выдано';
       return false;
     }
+    final bypass = await Storage.instance.bypassApps();
     try {
-      await _channel.invokeMethod('startVpn', {'config': buildXrayConfig(config)});
+      await _channel.invokeMethod('startVpn', {
+        'config': buildXrayConfig(config),
+        'bypassApps': bypass,
+      });
     } on Object catch (error) {
       lastError = '$error';
       rethrow;
@@ -96,9 +101,38 @@ class VpnService {
     }
   }
 
+  int _lastUp = 0;
+  int _lastDown = 0;
+
   Future<void> _tick() async {
     if (!connected) return;
     final since = _connectedAt ?? DateTime.now();
+    var up = _lastUp;
+    var down = _lastDown;
+    try {
+      final counters = await _channel.invokeMethod<List<Object?>>('vpnTraffic');
+      if (counters != null && counters.length == 2) {
+        final newUp = (counters[0] as num?)?.toInt() ?? up;
+        final newDown = (counters[1] as num?)?.toInt() ?? down;
+        final upSpeed = newUp >= up ? newUp - up : 0;
+        final downSpeed = newDown >= down ? newDown - down : 0;
+        up = newUp;
+        down = newDown;
+        stats.value = ConnectionStats(
+          uploadBytes: up,
+          downloadBytes: down,
+          uploadSpeed: upSpeed,
+          downloadSpeed: downSpeed,
+          connectedFor: DateTime.now().difference(since),
+        );
+        _lastUp = up;
+        _lastDown = down;
+        debugPrint('[vpn] traffic up=$up down=$down');
+        return;
+      }
+    } on PlatformException {
+      // fall through to the time-only update
+    }
     stats.value = ConnectionStats(connectedFor: DateTime.now().difference(since));
   }
 

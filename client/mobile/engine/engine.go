@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/xtls/xray-core/core"
+	"github.com/xtls/xray-core/features/stats"
 	"github.com/xtls/xray-core/infra/conf/serial"
 	_ "github.com/xtls/xray-core/main/distro/all"
 )
@@ -60,6 +61,32 @@ func Stop() error {
 	err := instance.Close()
 	instance = nil
 	return err
+}
+
+// Traffic returns cumulative uplink and downlink bytes for the tun inbound.
+func Traffic() string {
+	mu.Lock()
+	server := instance
+	mu.Unlock()
+	if server == nil {
+		return "err:noinstance"
+	}
+	feature := server.GetFeature(stats.ManagerType())
+	if feature == nil {
+		return "err:nostatsmanager"
+	}
+	manager, ok := feature.(stats.Manager)
+	if !ok {
+		return "err:wrongtype"
+	}
+	upCounter := manager.GetCounter("outbound>>>proxy>>>traffic>>>uplink")
+	downCounter := manager.GetCounter("outbound>>>proxy>>>traffic>>>downlink")
+	if upCounter == nil || downCounter == nil {
+		return "err:nocounter"
+	}
+	uplink := upCounter.Value()
+	downlink := downCounter.Value()
+	return strconv.FormatInt(uplink, 10) + "," + strconv.FormatInt(downlink, 10)
 }
 
 // Version reports the bundled Xray-core version.

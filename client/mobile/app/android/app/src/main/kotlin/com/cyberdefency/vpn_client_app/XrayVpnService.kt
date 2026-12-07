@@ -25,6 +25,7 @@ class XrayVpnService : VpnService() {
         const val ACTION_START = "com.cyberdefency.vpn.START"
         const val ACTION_STOP = "com.cyberdefency.vpn.STOP"
         const val EXTRA_CONFIG = "config"
+        const val EXTRA_BYPASS = "bypassApps"
         private const val TAG = "XrayVpnService"
         private const val NOTIFICATION_ID = 9911
         private const val CHANNEL_ID = "cyberdefency_vpn"
@@ -45,7 +46,8 @@ class XrayVpnService : VpnService() {
         when (intent?.action) {
             ACTION_START -> {
                 val config = intent.getStringExtra(EXTRA_CONFIG)
-                if (config.isNullOrEmpty() || !startTunnel(config)) {
+                val bypass = intent.getStringArrayListExtra(EXTRA_BYPASS) ?: arrayListOf()
+                if (config.isNullOrEmpty() || !startTunnel(config, bypass)) {
                     stopSelf()
                     return START_NOT_STICKY
                 }
@@ -62,7 +64,7 @@ class XrayVpnService : VpnService() {
         return START_STICKY
     }
 
-    private fun startTunnel(configJson: String): Boolean {
+    private fun startTunnel(configJson: String, bypassApps: List<String>): Boolean {
         return try {
             stopCore()
             val builder = Builder()
@@ -76,6 +78,15 @@ class XrayVpnService : VpnService() {
             // tunnel, otherwise the connection loops into itself.
             try {
                 builder.addDisallowedApplication(packageName)
+                // Applications chosen by the user stay outside the tunnel.
+                for (pkg in bypassApps) {
+                    if (pkg == packageName) continue
+                    try {
+                        builder.addDisallowedApplication(pkg)
+                    } catch (error: Exception) {
+                        Log.w(TAG, "cannot bypass $pkg", error)
+                    }
+                }
             } catch (_: Exception) {
             }
             val pfd = builder.establish() ?: throw IllegalStateException("establish() returned null")

@@ -105,7 +105,16 @@ String buildXrayConfig(LinkConfig config) {
   }
 
   return jsonEncode({
-    'log': {'loglevel': 'debug'},
+    'log': {'loglevel': 'warning'},
+    'stats': {},
+    'policy': {
+      'system': {
+        'statsInboundUplink': true,
+        'statsInboundDownlink': true,
+        'statsOutboundUplink': true,
+        'statsOutboundDownlink': true,
+      },
+    },
     'dns': {
       // DoH travels inside the tunnel over TCP, so DNS works even when the
       // outbound transport (gRPC) cannot carry UDP.

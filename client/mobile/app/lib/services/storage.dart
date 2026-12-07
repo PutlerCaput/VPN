@@ -45,4 +45,17 @@ class Storage {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyKillSwitch, value);
   }
+
+  static const _keyBypassApps = 'bypass_apps';
+
+  /// Applications that must stay outside the tunnel (package names).
+  Future<List<String>> bypassApps() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getStringList(_keyBypassApps) ?? const [];
+  }
+
+  Future<void> setBypassApps(List<String> packages) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_keyBypassApps, packages);
+  }
 }
