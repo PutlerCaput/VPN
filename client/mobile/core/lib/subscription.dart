@@ -135,6 +135,7 @@ LinkConfig? parseLink(String link) {
   final port = url.hasPort ? url.port : 443;
   if (url.host.isEmpty || port < 1 || port > 65535) return null;
   final params = Map<String, String>.from(url.queryParameters);
+  if (params['sni'] == _placeholderSni) return null;
   return LinkConfig(
     protocol: protocol,
     core: classify(params, protocol),

@@ -106,6 +106,12 @@ void main() {
     expect(configs.single.params['pbk'], 'B');
   });
 
+  test('placeholder links with fake SNI are dropped', () {
+    final link = 'trojan://pass@15.53--2026.12.07.time:1553'
+        '?sni=fake_ip_for_sub_link&security=tls#Expiring';
+    expect(parseLink(link), isNull);
+  });
+
   test('orderForFailover puts REALITY first and keeps stable order', () {
     final configs = [
       parseLink(hy2)!,

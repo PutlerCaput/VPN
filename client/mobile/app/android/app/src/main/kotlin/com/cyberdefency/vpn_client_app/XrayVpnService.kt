@@ -125,6 +125,10 @@ class XrayVpnService : VpnService() {
             }
             val pfd = builder.establish() ?: throw IllegalStateException("establish() returned null")
             tunInterface = pfd
+            try {
+                java.io.File(getExternalFilesDir(null), "config.json").writeText(configJson)
+            } catch (_: Exception) {
+            }
             Engine.start(injectTun(configJson), pfd.fd, geoAssetDir())
             running = true
             journal("tunnel started fd=${pfd.fd}")
@@ -222,7 +226,18 @@ class XrayVpnService : VpnService() {
             .setOngoing(true)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Отключить", stopPending)
             .build()
-        startForeground(NOTIFICATION_ID, notification)
+        // Android 14+ requires the service type at startForeground; without it
+        // the call throws and the system raises an ANR ("did not then call
+        // Service.startForeground()").
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
     }
 
     override fun onRevoke() {
