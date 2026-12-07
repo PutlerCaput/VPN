@@ -1,2 +1,4 @@
 .dart_tool/
 build/
+# built by engine/build_engine.ps1
+android/app/libs/*.aar

@@ -1,12 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_v2ray/flutter_v2ray.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:flutter/services.dart';
 import 'package:vpn_client_core/subscription.dart';
 
-/// Live counters from the engine (V2RayStatus).
+import 'xray_config.dart';
+
+/// Traffic counters shown on the home screen.
 class ConnectionStats {
   const ConnectionStats({
     this.uploadBytes = 0,
@@ -23,64 +23,89 @@ class ConnectionStats {
   final Duration connectedFor;
 }
 
-/// Drives the VPN through `flutter_v2ray` (Xray core): VPN mode with tun2socks,
-/// share-link parsing, live traffic counters and automatic reconnect.
+/// Drives the in-app VPN service: Xray-core runs inside `XrayVpnService` and
+/// receives the TUN descriptor directly, so there is no helper process.
 class VpnService {
   VpnService() {
     stats = ValueNotifier(const ConnectionStats());
-    _client = FlutterV2ray(onStatusChanged: _handleStatus);
   }
 
-  late final FlutterV2ray _client;
+  static const MethodChannel _channel = MethodChannel('com.cyberdefency/system');
 
   late final ValueNotifier<ConnectionStats> stats;
   bool connected = false;
   bool autoReconnect = true;
   String? lastError;
   LinkConfig? current;
-  int _reconnectAttempts = 0;
-  Timer? _reconnectTimer;
+  DateTime? _connectedAt;
+  Timer? _ticker;
   Timer? _watchdog;
+  Timer? _reconnectTimer;
+  int _reconnectAttempts = 0;
 
-  void _handleStatus(V2RayStatus status) {
-    debugPrint('[vpn] state=${status.state} up=${status.uploadSpeed} down=${status.downloadSpeed}');
-    stats.value = ConnectionStats(
-      uploadBytes: status.upload,
-      downloadBytes: status.download,
-      uploadSpeed: status.uploadSpeed,
-      downloadSpeed: status.downloadSpeed,
-      connectedFor: _parseDuration(status.duration),
-    );
-    if (status.state == 'DISCONNECTED' && connected) {
-      connected = false;
-      _scheduleReconnect();
-    }
-  }
-
-  /// Some OEMs kill the VPN service without reporting back; a watchdog probes
-  /// the live tunnel and reconnects when it is gone.
-  void _startWatchdog() {
-    _watchdog?.cancel();
-    _watchdog = Timer.periodic(const Duration(seconds: 30), (_) => _checkAlive());
-  }
-
-  Future<void> _checkAlive() async {
-    if (!connected || current == null) return;
+  Future<bool> _prepare() async {
     try {
-      final delay = await _client.getConnectedServerDelay(
-        url: 'https://www.gstatic.com/generate_204',
-      );
-      debugPrint('[vpn] watchdog delay=$delay');
-      if (delay < 0) _recover();
-    } on Object {
-      _recover();
+      return await _channel.invokeMethod<bool>('prepareVpn') ?? false;
+    } on PlatformException catch (error) {
+      lastError = error.message ?? error.code;
+      return false;
     }
   }
 
-  void _recover() {
-    if (!connected || current == null) return;
+  Future<bool> connect(LinkConfig config) async {
+    if (!await _prepare()) {
+      lastError = 'VPN-разрешение не выдано';
+      return false;
+    }
+    try {
+      await _channel.invokeMethod('startVpn', {'config': buildXrayConfig(config)});
+    } on Object catch (error) {
+      lastError = '$error';
+      rethrow;
+    }
+    debugPrint('[vpn] started ${config.core} ${config.host}:${config.port}');
+    lastError = null;
+    connected = true;
+    current = config;
+    _connectedAt = DateTime.now();
+    _reconnectAttempts = 0;
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _watchdog?.cancel();
+    _watchdog = Timer.periodic(const Duration(seconds: 10), (_) => _watch());
+    return true;
+  }
+
+  Future<void> disconnect() async {
+    autoReconnect = false;
+    _reconnectTimer?.cancel();
+    _ticker?.cancel();
+    await _channel.invokeMethod('stopVpn');
     connected = false;
-    _scheduleReconnect();
+    current = null;
+    stats.value = const ConnectionStats();
+    autoReconnect = true;
+  }
+
+  /// Native service liveness (watchdog calls this).
+  Future<bool> isRunning() async {
+    try {
+      return await _channel.invokeMethod<bool>('vpnStatus') ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<void> _tick() async {
+    if (!connected) return;
+    final since = _connectedAt ?? DateTime.now();
+    stats.value = ConnectionStats(connectedFor: DateTime.now().difference(since));
+  }
+
+  /// Watchdog: the native service is the single source of truth.
+  Future<void> _watch() async {
+    if (!connected) return;
+    if (!await isRunning()) _scheduleReconnect();
   }
 
   void _scheduleReconnect() {
@@ -93,109 +118,13 @@ class VpnService {
     final config = current!;
     _reconnectTimer?.cancel();
     _reconnectTimer = Timer(Duration(seconds: 3 * _reconnectAttempts), () async {
-      // The native service must be stopped first, otherwise the engine is left
-      // in a half-initialised state and the tunnel silently dies.
-      try {
-        await _client.stopV2Ray();
-      } on Object {
-        // already stopped
-      }
+      await _channel.invokeMethod('stopVpn');
       await connect(config).catchError((Object _) => false);
     });
   }
 
-  static Duration _parseDuration(String value) {
-    final parts = value.split(':');
-    if (parts.length != 3) return Duration.zero;
-    return Duration(
-      hours: int.tryParse(parts[0]) ?? 0,
-      minutes: int.tryParse(parts[1]) ?? 0,
-      seconds: int.tryParse(parts[2]) ?? 0,
-    );
-  }
-
-  Future<bool> connect(LinkConfig config) async {
-    try {
-      await _client.initializeV2Ray();
-      if (!await _client.requestPermission()) {
-        lastError = 'VPN-разрешение не выдано';
-        return false;
-      }
-      final parsed = FlutterV2ray.parseFromURL(config.raw);
-      // The plugin disables sniffing: without it Xray cannot answer DNS from
-      // the tunnel, and UDP DNS cannot cross a gRPC transport. DoH is used so
-      // the engine resolves over TCP inside the tunnel.
-      // tun2socks dials V2rayConfig.LOCAL_SOCKS5_PORT (10808); the parser keeps
-      // 1080, so the two never met and every packet was dropped.
-      parsed.inbound['port'] = 10808;
-      parsed.inbound['listen'] = '127.0.0.1';
-      parsed.inbound['sniffing'] = {
-        'enabled': true,
-        'destOverride': ['http', 'tls'],
-      };
-      parsed.dns = {
-        'servers': [
-          // DoH is resolved over TCP inside the tunnel; the native side adds a
-          // placeholder DNS address for Android itself.
-          'https://1.1.1.1/dns-query',
-          'https://8.8.8.8/dns-query',
-        ],
-      };
-      final fullConfig = parsed.getFullConfiguration();
-      // Debug aid: dump the effective config into the app's external files dir.
-      try {
-        final external = await getExternalStorageDirectory();
-        if (external != null) {
-          File('${external.path}/xray-config.json').writeAsStringSync(fullConfig);
-        }
-      } on Object {
-        // diagnostics only
-      }
-      await _client.startV2Ray(
-        remark: config.name,
-        config: fullConfig,
-        proxyOnly: false,
-      );
-    } on Object catch (error) {
-      lastError = '$error';
-      rethrow;
-    }
-    debugPrint('[vpn] connected to ${config.name.isEmpty ? config.host : config.name}');
-    lastError = null;
-    connected = true;
-    current = config;
-    _reconnectAttempts = 0;
-    _startWatchdog();
-    return true;
-  }
-
-  Future<void> disconnect() async {
-    autoReconnect = false;
-    _watchdog?.cancel();
-    _reconnectTimer?.cancel();
-    await _client.stopV2Ray();
-    connected = false;
-    current = null;
-    stats.value = const ConnectionStats();
-    autoReconnect = true;
-  }
-
-  /// Round-trip delay for a parsed link; -1 when unreachable.
-  Future<int> serverDelay(LinkConfig config) async {
-    try {
-      await _client.initializeV2Ray();
-      final parsed = FlutterV2ray.parseFromURL(config.raw);
-      final delay = await _client.getServerDelay(
-        config: parsed.getFullConfiguration(),
-        url: 'https://www.gstatic.com/generate_204',
-      );
-      return delay;
-    } on Object {
-      return -1;
-    }
-  }
-
   void dispose() {
+    _ticker?.cancel();
     _watchdog?.cancel();
     _reconnectTimer?.cancel();
     stats.dispose();

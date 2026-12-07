@@ -1,0 +1,157 @@
+package com.cyberdefency.vpn_client_app
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.net.VpnService
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import engine.Engine
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Own VPN service: creates the TUN interface through VpnService and hands its
+ * file descriptor directly to Xray-core (gomobile). No helper process and no
+ * inter-process FD transfer, which is what kept breaking before.
+ */
+class XrayVpnService : VpnService() {
+
+    companion object {
+        const val ACTION_START = "com.cyberdefency.vpn.START"
+        const val ACTION_STOP = "com.cyberdefency.vpn.STOP"
+        const val EXTRA_CONFIG = "config"
+        private const val TAG = "XrayVpnService"
+        private const val NOTIFICATION_ID = 9911
+        private const val CHANNEL_ID = "cyberdefency_vpn"
+
+        @Volatile
+        var running: Boolean = false
+            private set
+    }
+
+    private var tunInterface: ParcelFileDescriptor? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        startForegroundSafe()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> {
+                val config = intent.getStringExtra(EXTRA_CONFIG)
+                if (config.isNullOrEmpty() || !startTunnel(config)) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+            }
+            ACTION_STOP -> {
+                stopTunnel()
+                return START_NOT_STICKY
+            }
+            else -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun startTunnel(configJson: String): Boolean {
+        return try {
+            stopCore()
+            val builder = Builder()
+                .setSession("Cyberdefency")
+                .setMtu(1500)
+                .addAddress("172.19.0.1", 30)
+                .addRoute("0.0.0.0", 0)
+                .addDnsServer("1.1.1.1")
+                .setBlocking(false)
+            // Keep our own traffic (and Xray's dial to the server) outside the
+            // tunnel, otherwise the connection loops into itself.
+            try {
+                builder.addDisallowedApplication(packageName)
+            } catch (_: Exception) {
+            }
+            val pfd = builder.establish() ?: throw IllegalStateException("establish() returned null")
+            tunInterface = pfd
+            Engine.start(injectTun(configJson, pfd.fd))
+            running = true
+            Log.i(TAG, "tunnel started, fd=${pfd.fd}")
+            true
+        } catch (error: Exception) {
+            Log.e(TAG, "startTunnel failed", error)
+            stopCore()
+            false
+        }
+    }
+
+    /** Replaces inbounds with a TUN inbound bound to our descriptor. */
+    private fun injectTun(configJson: String, fd: Int): String {
+        val root = JSONObject(configJson)
+        val tun = JSONObject()
+            .put("protocol", "tun")
+            .put("tag", "tun-in")
+            .put(
+                "settings",
+                JSONObject()
+                    .put("fd", fd)
+                    .put("mtu", 1500)
+                    .put("address", JSONArray().put("172.19.0.1/30")),
+            )
+        root.put("inbounds", JSONArray().put(tun))
+        return root.toString()
+    }
+
+    private fun stopCore() {
+        try {
+            Engine.stop()
+        } catch (error: Exception) {
+            Log.w(TAG, "Engine.stop failed", error)
+        }
+        try {
+            tunInterface?.close()
+        } catch (_: Exception) {
+        }
+        tunInterface = null
+        running = false
+    }
+
+    private fun stopTunnel() {
+        stopCore()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun startForegroundSafe() {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "VPN", NotificationManager.IMPORTANCE_LOW),
+            )
+        }
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Cyberdefency")
+            .setContentText("Соединение защищено")
+            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setOngoing(true)
+            .build()
+        startForeground(NOTIFICATION_ID, notification)
+    }
+
+    override fun onRevoke() {
+        stopTunnel()
+        super.onRevoke()
+    }
+
+    override fun onDestroy() {
+        stopCore()
+        super.onDestroy()
+    }
+}

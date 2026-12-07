@@ -70,5 +70,7 @@ flutter {
 }
 
 dependencies {
+    // Xray core built with gomobile (MIT/MPL-2.0 compliant).
+    implementation(files("libs/libxray.aar"))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

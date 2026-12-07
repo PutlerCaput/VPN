@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:vpn_client_core/subscription.dart';
 
 import '../l10n.dart';
-import '../services/vpn_service.dart';
 
 /// Servers parsed from the subscription, in failover order, with live delay
 /// probes via the Xray engine.
@@ -16,7 +15,6 @@ class ServersScreen extends StatefulWidget {
 }
 
 class _ServersScreenState extends State<ServersScreen> {
-  final VpnService _vpn = VpnService();
   late final List<LinkConfig> _ordered;
   final Map<int, int?> _delays = {};
 
@@ -32,21 +30,6 @@ class _ServersScreenState extends State<ServersScreen> {
   void initState() {
     super.initState();
     _ordered = orderForFailover(widget.configs);
-    _probe();
-  }
-
-  Future<void> _probe() async {
-    for (var index = 0; index < _ordered.length; index++) {
-      final delay = await _vpn.serverDelay(_ordered[index]);
-      if (!mounted) return;
-      setState(() => _delays[index] = delay);
-    }
-  }
-
-  @override
-  void dispose() {
-    _vpn.dispose();
-    super.dispose();
   }
 
   String _delayText(int? delay) {
