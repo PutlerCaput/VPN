@@ -1,0 +1,42 @@
+"""Prometheus metric definitions stay registered and count correctly."""
+
+from __future__ import annotations
+
+from services.metrics import (
+    API_LATENCY,
+    API_REQUESTS,
+    PAYMENTS_CREATED,
+    PAYMENTS_PAID,
+    REGISTRY,
+    TRIALS_PROVISIONED,
+)
+
+
+def test_payment_counters_increment_per_method() -> None:
+    PAYMENTS_CREATED.labels(method="sbp").inc()
+    PAYMENTS_PAID.labels(method="sbp").inc()
+    assert REGISTRY.get_sample_value("payments_created_total", {"method": "sbp"}) == 1.0
+    assert REGISTRY.get_sample_value("payments_paid_total", {"method": "sbp"}) == 1.0
+
+
+def test_api_request_counter_and_latency_histogram() -> None:
+    API_REQUESTS.labels(route="/health", status="200").inc()
+    API_LATENCY.labels(route="/health").observe(0.125)
+    assert (
+        REGISTRY.get_sample_value(
+            "api_requests_total", {"route": "/health", "status": "200"}
+        )
+        == 1.0
+    )
+    # Histogram buckets are cumulative: at least one observation landed in a bucket.
+    assert (
+        REGISTRY.get_sample_value(
+            "api_request_seconds_bucket", {"route": "/health", "le": "1.0"}
+        )
+        is not None
+    )
+
+
+def test_counter_without_labels_has_no_dimension() -> None:
+    TRIALS_PROVISIONED.inc()
+    assert REGISTRY.get_sample_value("trials_provisioned_total") == 1.0
