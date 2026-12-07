@@ -45,7 +45,9 @@ def main() -> None:
         canvas = int(size * 1.5)
         inner = int(canvas * 0.66)
         foreground = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
-        artwork = source.resize((inner, inner), Image.Resampling.LANCZOS).convert("RGBA")
+        artwork = source.resize((inner, inner), Image.Resampling.LANCZOS).convert(
+            "RGBA"
+        )
         offset = (canvas - inner) // 2
         foreground.paste(artwork, (offset, offset), artwork)
         foreground.save(target / "ic_launcher_foreground.png", optimize=True)
