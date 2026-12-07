@@ -12,4 +12,10 @@ class SystemBridge {
 
   static Future<void> openVpnSettings() =>
       _channel.invokeMethod('openVpnSettings');
+
+  /// Writes a network/VPN snapshot on the device and returns its path.
+  static Future<String> exportDiagnostics() async {
+    final path = await _channel.invokeMethod<String>('exportDiagnostics');
+    return path ?? '';
+  }
 }

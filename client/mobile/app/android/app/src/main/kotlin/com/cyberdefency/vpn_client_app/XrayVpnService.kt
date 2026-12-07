@@ -70,12 +70,16 @@ class XrayVpnService : VpnService() {
                     stopSelf()
                     return START_NOT_STICKY
                 }
-                if (!startTunnel(config, bypass)) {
-                    journal("startTunnel failed -> stopSelf")
-                    stopSelf()
-                    return START_NOT_STICKY
-                }
-                journal("startTunnel ok, bypass=${bypass.size}")
+                // Xray start loads geo databases and parses the config: doing
+                // that on the main thread caused ANR and frozen input.
+                Thread({
+                    if (startTunnel(config, bypass)) {
+                        journal("startTunnel ok, bypass=${bypass.size}")
+                    } else {
+                        journal("startTunnel failed -> stopSelf")
+                        stopSelf()
+                    }
+                }, "vpn-start").start()
             }
             ACTION_STOP -> {
                 journal("ACTION_STOP")
@@ -96,9 +100,11 @@ class XrayVpnService : VpnService() {
             stopCore()
             val builder = Builder()
                 .setSession("Cyberdefency")
-                .setMtu(1500)
+                .setMtu(1400)
                 .addAddress("172.19.0.1", 30)
+                .addAddress("fd00::1", 64)
                 .addRoute("0.0.0.0", 0)
+                .addRoute("::", 0)
                 // RU resolver: answered directly (routing rule sends 77.88.8.8 to direct).
                 .addDnsServer("77.88.8.8")
                 .setBlocking(true)
@@ -141,7 +147,7 @@ class XrayVpnService : VpnService() {
         val tun = JSONObject()
             .put("protocol", "tun")
             .put("tag", "tun-in")
-            .put("settings", JSONObject().put("name", "xray0").put("MTU", 1500))
+            .put("settings", JSONObject().put("name", "xray0").put("MTU", 1400))
         root.put("inbounds", JSONArray().put(tun))
         return root.toString()
     }

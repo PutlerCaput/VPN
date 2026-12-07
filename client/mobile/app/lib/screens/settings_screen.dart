@@ -94,6 +94,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           Card(
             child: ListTile(
+              leading: const Icon(Icons.bug_report_outlined),
+              title: const Text('Диагностика'),
+              subtitle: const Text('Сохранить снимок сети и журнала в файл'),
+              trailing: const Icon(Icons.download_outlined),
+              onTap: () async {
+                try {
+                  final path = await SystemBridge.exportDiagnostics();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Сохранено: $path')),
+                  );
+                } on Object catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Ошибка: $error')),
+                  );
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
               leading: const Icon(Icons.palette),
               title: Text(l10n.t('theme')),
               trailing: Text(l10n.t('dark')),

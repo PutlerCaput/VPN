@@ -85,6 +85,9 @@ class MainActivity : FlutterActivity() {
                 }
                 // Applications that can be kept outside the tunnel.
                 "installedApps" -> result.success(installedApps())
+                // Network/VPN snapshot written to a file: the phone can be on
+                // mobile data where ADB over Wi-Fi is unavailable.
+                "exportDiagnostics" -> result.success(exportDiagnostics())
                 "openBatterySettings" -> {
                     startActivity(
                         Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
@@ -98,6 +101,47 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+
+    /** Writes a diagnostics report next to the service journal. */
+    private fun exportDiagnostics(): String {
+        val builder = StringBuilder()
+        val now = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+            .format(java.util.Date())
+        builder.appendLine("Cyberdefency diagnostics $now")
+        builder.appendLine("vpnRunning=${XrayVpnService.running}")
+        builder.appendLine("sdk=${android.os.Build.VERSION.SDK_INT} device=${android.os.Build.MODEL}")
+        try {
+            builder.appendLine("--- interfaces ---")
+            for (ni in java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp) continue
+                builder.appendLine("${ni.name} mtu=${ni.mtu} up=${ni.isUp} virtual=${ni.isVirtual}")
+                for (address in ni.inetAddresses) {
+                    builder.appendLine("  ${address.hostAddress}")
+                }
+            }
+        } catch (error: Exception) {
+            builder.appendLine("interfaces error: $error")
+        }
+        builder.appendLine("--- dns ---")
+        try {
+            for (server in java.net.InetAddress.getAllByName("sber.ru")) {
+                builder.appendLine("sber.ru -> ${server.hostAddress}")
+            }
+        } catch (error: Exception) {
+            builder.appendLine("dns error: $error")
+        }
+        builder.appendLine("--- service journal ---")
+        try {
+            val journal = java.io.File(getExternalFilesDir(null), "service.log")
+            if (journal.exists()) builder.append(journal.readText())
+        } catch (error: Exception) {
+            builder.appendLine("journal error: $error")
+        }
+        val target = java.io.File(getExternalFilesDir(null), "diagnostics.txt")
+        target.writeText(builder.toString())
+        return target.absolutePath
     }
 
     /** Launchable apps as {package, label} maps, sorted by label. */
