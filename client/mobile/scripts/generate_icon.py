@@ -38,14 +38,14 @@ def main() -> None:
     for folder, size in SIZES.items():
         target = ROOT / folder
         target.mkdir(parents=True, exist_ok=True)
-        source.resize((size, size), Image.LANCZOS).save(
+        source.resize((size, size), Image.Resampling.LANCZOS).save(
             target / "ic_launcher.png", optimize=True
         )
         # Adaptive foreground: artwork inside the 66% safe zone, transparent pad.
         canvas = int(size * 1.5)
         inner = int(canvas * 0.66)
         foreground = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
-        artwork = source.resize((inner, inner), Image.LANCZOS).convert("RGBA")
+        artwork = source.resize((inner, inner), Image.Resampling.LANCZOS).convert("RGBA")
         offset = (canvas - inner) // 2
         foreground.paste(artwork, (offset, offset), artwork)
         foreground.save(target / "ic_launcher_foreground.png", optimize=True)
