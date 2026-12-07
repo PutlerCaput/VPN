@@ -1,12 +1,15 @@
 // Package engine wraps Xray-core for Android through gomobile.
 //
-// The Android VpnService creates the TUN interface and passes its file
-// descriptor inside the JSON configuration (`inbounds[].settings.fd`), so no
-// inter-process FD transfer is involved.
+// The Android VpnService creates the TUN interface; Xray's Android tun driver
+// reads its descriptor from the XRAY_TUN_FD environment variable, so the value
+// is exported here right before the core starts.
 package engine
 
 import (
 	"bytes"
+	"fmt"
+	"os"
+	"strconv"
 	"sync"
 
 	"github.com/xtls/xray-core/core"
@@ -19,8 +22,14 @@ var (
 	instance *core.Instance
 )
 
-// Start launches Xray with the given JSON configuration.
-func Start(configJSON string) error {
+// Start launches Xray with the given JSON configuration and TUN descriptor.
+func Start(configJSON string, tunFd int32) error {
+	if tunFd <= 0 {
+		return fmt.Errorf("invalid tun fd %d", tunFd)
+	}
+	if err := os.Setenv("XRAY_TUN_FD", strconv.Itoa(int(tunFd))); err != nil {
+		return err
+	}
 	configuration, err := serial.LoadJSONConfig(bytes.NewReader([]byte(configJSON)))
 	if err != nil {
 		return err

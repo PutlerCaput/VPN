@@ -105,22 +105,24 @@ String buildXrayConfig(LinkConfig config) {
   }
 
   return jsonEncode({
-    'log': {'loglevel': 'warning'},
+    'log': {'loglevel': 'debug'},
     'dns': {
-      'servers': [
-        {'address': '1.1.1.1', 'domains': []},
-      ],
+      // DoH travels inside the tunnel over TCP, so DNS works even when the
+      // outbound transport (gRPC) cannot carry UDP.
+      'servers': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query'],
       'queryStrategy': 'UseIPv4',
     },
     'outbounds': [
       outbound,
+      {'tag': 'dns-out', 'protocol': 'dns'},
       {'tag': 'direct', 'protocol': 'freedom', 'settings': {'domainStrategy': 'UseIP'}},
       {'tag': 'block', 'protocol': 'blackhole'},
     ],
     'routing': {
       'domainStrategy': 'UseIP',
       'rules': [
-        {'type': 'field', 'protocol': ['dns'], 'outboundTag': 'proxy'},
+        {'type': 'field', 'protocol': ['dns'], 'outboundTag': 'dns-out'},
+        {'type': 'field', 'port': '53', 'outboundTag': 'dns-out'},
       ],
     },
   });

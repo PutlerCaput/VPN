@@ -71,7 +71,7 @@ class XrayVpnService : VpnService() {
                 .addAddress("172.19.0.1", 30)
                 .addRoute("0.0.0.0", 0)
                 .addDnsServer("1.1.1.1")
-                .setBlocking(false)
+                .setBlocking(true)
             // Keep our own traffic (and Xray's dial to the server) outside the
             // tunnel, otherwise the connection loops into itself.
             try {
@@ -80,7 +80,7 @@ class XrayVpnService : VpnService() {
             }
             val pfd = builder.establish() ?: throw IllegalStateException("establish() returned null")
             tunInterface = pfd
-            Engine.start(injectTun(configJson, pfd.fd))
+            Engine.start(injectTun(configJson), pfd.fd)
             running = true
             Log.i(TAG, "tunnel started, fd=${pfd.fd}")
             true
@@ -91,19 +91,17 @@ class XrayVpnService : VpnService() {
         }
     }
 
-    /** Replaces inbounds with a TUN inbound bound to our descriptor. */
-    private fun injectTun(configJson: String, fd: Int): String {
+    /**
+     * Replaces inbounds with the TUN inbound. Xray's Android driver takes the
+     * descriptor from XRAY_TUN_FD (set inside the Go wrapper), so the settings
+     * only carry the MTU.
+     */
+    private fun injectTun(configJson: String): String {
         val root = JSONObject(configJson)
         val tun = JSONObject()
             .put("protocol", "tun")
             .put("tag", "tun-in")
-            .put(
-                "settings",
-                JSONObject()
-                    .put("fd", fd)
-                    .put("mtu", 1500)
-                    .put("address", JSONArray().put("172.19.0.1/30")),
-            )
+            .put("settings", JSONObject().put("name", "xray0").put("MTU", 1500))
         root.put("inbounds", JSONArray().put(tun))
         return root.toString()
     }

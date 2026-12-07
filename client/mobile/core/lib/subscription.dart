@@ -225,19 +225,11 @@ List<LinkConfig> parseSubscription(String text) {
   return configs;
 }
 
-/// gRPC carries TCP only: UDP DNS cannot pass through it, so such configs are
-/// tried after every transport that can forward UDP.
-bool udpCapable(LinkConfig config) =>
-    (config.params['type'] ?? '').toLowerCase() != 'grpc';
-
 /// Failover order: UDP-capable first (REALITY → Trojan-WS → Hysteria2 →
 /// Shadowsocks → VLESS), gRPC tunnels last. Stable for equal ranks.
 List<LinkConfig> orderForFailover(List<LinkConfig> configs) {
   final entries = configs.asMap().entries.toList();
   entries.sort((a, b) {
-    final udpA = udpCapable(a.value) ? 0 : 1;
-    final udpB = udpCapable(b.value) ? 0 : 1;
-    if (udpA != udpB) return udpA.compareTo(udpB);
     final diff = (corePriority[a.value.core] ?? 99)
         .compareTo(corePriority[b.value.core] ?? 99);
     return diff != 0 ? diff : a.key.compareTo(b.key);
