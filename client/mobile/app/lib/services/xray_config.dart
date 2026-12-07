@@ -116,9 +116,17 @@ String buildXrayConfig(LinkConfig config) {
       },
     },
     'dns': {
-      // DoH travels inside the tunnel over TCP, so DNS works even when the
-      // outbound transport (gRPC) cannot carry UDP.
-      'servers': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query'],
+      'servers': [
+        // Russian domains resolve through a local resolver so that RU sites are
+        // not slowed down by a round trip to the remote DoH.
+        {
+          'address': '77.88.8.8',
+          'domains': ['geosite:category-ru'],
+          'skipFallback': true,
+        },
+        'https://1.1.1.1/dns-query',
+        'https://8.8.8.8/dns-query',
+      ],
       'queryStrategy': 'UseIPv4',
     },
     'outbounds': [
@@ -135,6 +143,8 @@ String buildXrayConfig(LinkConfig config) {
         {'type': 'field', 'protocol': ['dns'], 'outboundTag': 'dns-out'},
         {'type': 'field', 'port': '53', 'outboundTag': 'dns-out'},
         {'type': 'field', 'ip': ['geoip:private'], 'outboundTag': 'direct'},
+        // DNS queries for RU domains must not travel through the tunnel.
+        {'type': 'field', 'ip': ['77.88.8.8'], 'outboundTag': 'direct'},
         {'type': 'field', 'domain': ['geosite:category-ru'], 'outboundTag': 'direct'},
         {'type': 'field', 'ip': ['geoip:ru'], 'outboundTag': 'direct'},
       ],

@@ -98,7 +98,8 @@ class XrayVpnService : VpnService() {
                 .setMtu(1500)
                 .addAddress("172.19.0.1", 30)
                 .addRoute("0.0.0.0", 0)
-                .addDnsServer("1.1.1.1")
+                // RU resolver: answered directly (routing rule sends 77.88.8.8 to direct).
+                .addDnsServer("77.88.8.8")
                 .setBlocking(true)
             // Keep our own traffic (and Xray's dial to the server) outside the
             // tunnel, otherwise the connection loops into itself.
