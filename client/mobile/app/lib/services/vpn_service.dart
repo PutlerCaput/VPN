@@ -1,143 +1,169 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_sing_box/flutter_sing_box.dart';
+import 'package:flutter/services.dart';
 import 'package:vpn_client_core/subscription.dart';
+
+import 'storage.dart';
+import 'xray_config.dart';
 
 /// Traffic counters shown on the home screen.
 class ConnectionStats {
   const ConnectionStats({
     this.uploadBytes = 0,
     this.downloadBytes = 0,
+    this.uploadSpeed = 0,
+    this.downloadSpeed = 0,
     this.connectedFor = Duration.zero,
   });
 
   final int uploadBytes;
   final int downloadBytes;
+  final int uploadSpeed;
+  final int downloadSpeed;
   final Duration connectedFor;
 }
 
-/// Thin wrapper over `flutter_sing_box`: builds a sing-box client config from a
-/// parsed link and drives the platform VPN (Android VPNService, iOS Network
-/// Extension through the App Group).
+/// Drives the in-app VPN service: Xray-core runs inside `XrayVpnService` and
+/// receives the TUN descriptor directly, so there is no helper process.
 class VpnService {
   VpnService() {
     stats = ValueNotifier(const ConnectionStats());
-    _init();
   }
+
+  static const MethodChannel _channel = MethodChannel('com.cyberdefency/system');
 
   late final ValueNotifier<ConnectionStats> stats;
   bool connected = false;
+  bool autoReconnect = true;
+  String? lastError;
   LinkConfig? current;
   DateTime? _connectedAt;
   Timer? _ticker;
+  Timer? _watchdog;
+  Timer? _reconnectTimer;
+  int _reconnectAttempts = 0;
 
-  Future<void> _init() async {
-    await FlutterSingBox.initCore();
+  Future<bool> _prepare() async {
+    try {
+      return await _channel.invokeMethod<bool>('prepareVpn') ?? false;
+    } on PlatformException catch (error) {
+      lastError = error.message ?? error.code;
+      return false;
+    }
   }
 
   Future<bool> connect(LinkConfig config) async {
-    await FlutterSingBox.startCommand(VpnServiceRequest(
-      config: _clientJson(config),
-    ));
+    if (!await _prepare()) {
+      lastError = 'VPN-разрешение не выдано';
+      return false;
+    }
+    final bypass = await Storage.instance.bypassApps();
+    try {
+      await _channel.invokeMethod('startVpn', {
+        'config': buildXrayConfig(config),
+        'bypassApps': bypass,
+      });
+    } on Object catch (error) {
+      lastError = '$error';
+      rethrow;
+    }
+    debugPrint('[vpn] started ${config.core} ${config.host}:${config.port}');
+    lastError = null;
     connected = true;
     current = config;
     _connectedAt = DateTime.now();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
+    _reconnectAttempts = 0;
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _watchdog?.cancel();
+    _watchdog = Timer.periodic(const Duration(seconds: 10), (_) => _watch());
     return true;
   }
 
   Future<void> disconnect() async {
-    await FlutterSingBox.stopCommand();
+    debugPrint('[vpn] disconnect requested');
+    autoReconnect = false;
+    _reconnectTimer?.cancel();
     _ticker?.cancel();
+    await _channel.invokeMethod('stopVpn');
     connected = false;
     current = null;
     stats.value = const ConnectionStats();
+    autoReconnect = true;
   }
 
-  Future<void> _refresh() async {
+  /// Native service liveness (watchdog calls this).
+  Future<bool> isRunning() async {
+    try {
+      return await _channel.invokeMethod<bool>('vpnStatus') ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  int _lastUp = 0;
+  int _lastDown = 0;
+
+  Future<void> _tick() async {
+    if (!connected) return;
     final since = _connectedAt ?? DateTime.now();
+    var up = _lastUp;
+    var down = _lastDown;
+    try {
+      final counters = await _channel.invokeMethod<List<Object?>>('vpnTraffic');
+      if (counters != null && counters.length == 2) {
+        final newUp = (counters[0] as num?)?.toInt() ?? up;
+        final newDown = (counters[1] as num?)?.toInt() ?? down;
+        final upSpeed = newUp >= up ? newUp - up : 0;
+        final downSpeed = newDown >= down ? newDown - down : 0;
+        up = newUp;
+        down = newDown;
+        stats.value = ConnectionStats(
+          uploadBytes: up,
+          downloadBytes: down,
+          uploadSpeed: upSpeed,
+          downloadSpeed: downSpeed,
+          connectedFor: DateTime.now().difference(since),
+        );
+        _lastUp = up;
+        _lastDown = down;
+        debugPrint('[vpn] traffic up=$up down=$down');
+        return;
+      }
+    } on PlatformException {
+      // fall through to the time-only update
+    }
     stats.value = ConnectionStats(connectedFor: DateTime.now().difference(since));
+  }
+
+  /// Watchdog: the native service is the single source of truth.
+  Future<void> _watch() async {
+    if (!connected) return;
+    final running = await isRunning();
+    debugPrint('[vpn] watchdog running=$running');
+    if (!running) _scheduleReconnect();
+  }
+
+  void _scheduleReconnect() {
+    if (!autoReconnect || current == null) return;
+    if (_reconnectAttempts >= 3) {
+      _reconnectAttempts = 0;
+      return;
+    }
+    _reconnectAttempts++;
+    final config = current!;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(Duration(seconds: 3 * _reconnectAttempts), () async {
+      await _channel.invokeMethod('stopVpn');
+      await connect(config).catchError((Object _) => false);
+    });
   }
 
   void dispose() {
     _ticker?.cancel();
+    _watchdog?.cancel();
+    _reconnectTimer?.cancel();
     stats.dispose();
-  }
-
-  /// Minimal sing-box client config for one outbound. REALITY/gRPC links from
-  /// Hiddify carry `type=grpc&serviceName=…` and are passed through verbatim.
-  String _clientJson(LinkConfig config) {
-    final tls = <String, dynamic>{
-      'enabled': true,
-      'server_name': config.params['sni'] ?? config.host,
-      'utls': {
-        'enabled': true,
-        'fingerprint': config.params['fp'] ?? 'chrome',
-      },
-    };
-    if (config.core == 'reality') {
-      tls['reality'] = {
-        'enabled': true,
-        'public_key': config.params['pbk'],
-        'short_id': config.params['sid'],
-      };
-    }
-    final transport = switch (config.params['type']) {
-      'grpc' => {
-          'type': 'grpc',
-          'service_name': config.params['serviceName'] ?? '',
-        },
-      'ws' => {
-          'type': 'ws',
-          'path': config.params['path'] ?? '/',
-          if (config.params['host'] != null)
-            'headers': {'Host': config.params['host']},
-        },
-      _ => null,
-    };
-    final outbound = <String, dynamic>{
-      'type': config.protocol,
-      'tag': 'vpn',
-      'server': config.host,
-      'server_port': config.port,
-      'tls': tls,
-      if (transport != null) 'transport': transport,
-    };
-    if (config.protocol == 'vless') {
-      outbound['uuid'] = config.user;
-      if (config.params['flow'] != null) outbound['flow'] = config.params['flow'];
-    } else {
-      outbound['password'] = config.user;
-    }
-    return '{'
-        '"log":{"level":"warn"},'
-        '"inbounds":[{"type":"tun","tag":"tun-in","address":["172.19.0.1/30"],'
-        '"auto_route":true,"strict_route":true}],'
-        '"outbounds":[${_json(outbound)},{"type":"direct","tag":"direct"}],'
-        '"route":{"rules":[{"outbound":"direct","protocol":"dns"}],'
-        '"final":"vpn"},'
-        '"dns":{"servers":[{"address":"1.1.1.1","tag":"remote"},{"address":"77.88.8.8","tag":"local"}],"final":"remote"}'
-        '}';
-  }
-
-  String _json(Map<String, dynamic> value) {
-    final buffer = StringBuffer();
-    buffer.write('{');
-    var first = true;
-    value.forEach((key, item) {
-      if (!first) buffer.write(',');
-      first = false;
-      buffer.write('"$key":');
-      if (item is Map<String, dynamic>) {
-        buffer.write(_json(item));
-      } else if (item is String) {
-        buffer.write('"${item.replaceAll('"', r'\"')}"');
-      } else {
-        buffer.write(item);
-      }
-    });
-    buffer.write('}');
-    return buffer.toString();
   }
 }

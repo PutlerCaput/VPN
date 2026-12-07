@@ -114,6 +114,10 @@ LinkConfig? parseSsLink(String trimmed) {
 }
 
 /// Parse one share link; returns ``null`` when unsupported or malformed.
+/// Hiddify adds placeholder links with this fake SNI ("expiring" banners);
+/// they never connect and must not reach the server list.
+const _placeholderSni = 'fake_ip_for_sub_link';
+
 LinkConfig? parseLink(String link) {
   final trimmed = link.trim();
   if (trimmed.isEmpty) return null;
@@ -131,6 +135,7 @@ LinkConfig? parseLink(String link) {
   final port = url.hasPort ? url.port : 443;
   if (url.host.isEmpty || port < 1 || port > 65535) return null;
   final params = Map<String, String>.from(url.queryParameters);
+  if (params['sni'] == _placeholderSni) return null;
   return LinkConfig(
     protocol: protocol,
     core: classify(params, protocol),
@@ -225,8 +230,8 @@ List<LinkConfig> parseSubscription(String text) {
   return configs;
 }
 
-/// Failover order: REALITY → Trojan-WS → Hysteria2 → Shadowsocks → VLESS.
-/// Stable: equal cores keep their original relative order.
+/// Failover order: UDP-capable first (REALITY → Trojan-WS → Hysteria2 →
+/// Shadowsocks → VLESS), gRPC tunnels last. Stable for equal ranks.
 List<LinkConfig> orderForFailover(List<LinkConfig> configs) {
   final entries = configs.asMap().entries.toList();
   entries.sort((a, b) {

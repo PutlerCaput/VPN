@@ -1,0 +1,93 @@
+name: Android client
+
+# Builds the Flutter Android client from source, including the Xray-core
+# library (gomobile) and the geo databases used by the geo-split routing.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/mobile/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "client/mobile/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: client/mobile/app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: client/mobile/engine/go.sum
+
+      - name: Install Android NDK
+        run: |
+          echo "y" | ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager --install "ndk;28.2.13676358" > /dev/null
+          echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Build Xray-core library
+        working-directory: client/mobile/engine
+        env:
+          GOPATH: ${{ runner.temp }}/gopath
+          GOFLAGS: -mod=mod
+        run: |
+          export PATH="$GOPATH/bin:$PATH"
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          gomobile init
+          mkdir -p ../app/android/app/libs
+          gomobile bind -target=android/arm64 -androidapi 26 \
+            -o ../app/android/app/libs/libxray.aar .
+
+      - name: Download geo databases
+        run: |
+          mkdir -p android/app/src/main/assets/geo
+          curl -fsSL -o android/app/src/main/assets/geo/geoip.dat \
+            https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
+          curl -fsSL -o android/app/src/main/assets/geo/geosite.dat \
+            https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "no signing key in secrets: the build will use debug signing"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=%s\n' \
+            "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" "$RUNNER_TEMP/release.jks" \
+            > android/key.properties
+
+      - name: Build APK
+        run: flutter build apk --release --split-per-abi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cyberdefency-apk
+          path: client/mobile/app/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error

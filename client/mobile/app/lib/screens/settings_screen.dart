@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
+import '../services/system.dart';
+import 'bypass_apps_screen.dart';
 import '../services/storage.dart';
 
 /// Language, kill switch, per-app routing (Android only), theme (dark only).
@@ -15,7 +17,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String _language = 'ru';
   bool _killSwitch = false;
-  bool _perApp = false;
 
   @override
   void initState() {
@@ -71,19 +72,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (value) async {
                 await Storage.instance.setKillSwitch(value);
                 setState(() => _killSwitch = value);
+                if (value) {
+                  // Android-native kill switch: always-on VPN + lockdown.
+                  await SystemBridge.openVpnSettings();
+                }
               },
             ),
           ),
           const SizedBox(height: 8),
           Card(
-            child: SwitchListTile(
-              secondary: const Icon(Icons.apps),
+            child: ListTile(
+              leading: const Icon(Icons.apps),
               title: Text(l10n.t('per_app')),
-              subtitle: const Text('Android: выбирать приложения вне туннеля'),
-              value: _perApp,
-              onChanged: defaultTargetPlatform == TargetPlatform.android
-                  ? (value) => setState(() => _perApp = value)
-                  : null,
+              subtitle: const Text('Приложения, работающие без VPN'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const BypassAppsScreen()),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.bug_report_outlined),
+              title: const Text('Диагностика'),
+              subtitle: const Text('Сохранить снимок сети и журнала в файл'),
+              trailing: const Icon(Icons.download_outlined),
+              onTap: () async {
+                try {
+                  final path = await SystemBridge.exportDiagnostics();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Сохранено: $path')),
+                  );
+                } on Object catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Ошибка: $error')),
+                  );
+                }
+              },
             ),
           ),
           const SizedBox(height: 8),

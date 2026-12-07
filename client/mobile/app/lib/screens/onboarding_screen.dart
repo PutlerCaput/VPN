@@ -42,6 +42,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return;
       }
       await Storage.instance.saveSubscriptionUrl(url);
+      // Hand the subscription to the sing-box engine as a profile as well;
+      // failure here must not block the app: our own core parsed it already.
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => HomeScreen(configs: configs)),

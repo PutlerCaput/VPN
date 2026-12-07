@@ -11,7 +11,6 @@ ThemeData buildDarkTheme() {
   final base = ThemeData.dark(useMaterial3: true);
   return base.copyWith(
     scaffoldBackgroundColor: background,
-    fontFamily: 'Manrope',
     colorScheme: const ColorScheme.dark(
       primary: accent,
       secondary: accent,
@@ -23,8 +22,7 @@ ThemeData buildDarkTheme() {
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        fontFamily: 'Manrope',
-        fontSize: 20,
+            fontSize: 20,
         fontWeight: FontWeight.w700,
       ),
     ),
@@ -40,8 +38,7 @@ ThemeData buildDarkTheme() {
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(
-          fontFamily: 'Manrope',
-          fontSize: 16,
+                fontSize: 16,
           fontWeight: FontWeight.w700,
         ),
       ),
