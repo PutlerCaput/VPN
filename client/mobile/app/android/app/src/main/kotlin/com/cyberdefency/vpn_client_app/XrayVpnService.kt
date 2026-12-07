@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
@@ -198,12 +199,22 @@ class XrayVpnService : VpnService() {
                 NotificationChannel(CHANNEL_ID, "VPN", NotificationManager.IMPORTANCE_LOW),
             )
         }
+        val stopIntent = Intent(this, XrayVpnService::class.java).apply {
+            action = ACTION_STOP
+        }
+        val stopPending = PendingIntent.getService(
+            this,
+            1,
+            stopIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Cyberdefency")
             .setContentText("Соединение защищено")
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Отключить", stopPending)
             .build()
         startForeground(NOTIFICATION_ID, notification)
     }

@@ -59,6 +59,32 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Lets the user pick a server; a picked one becomes the active connection.
+  Future<void> _openServers() async {
+    final picked = await Navigator.of(context).push<LinkConfig>(
+      MaterialPageRoute(
+        builder: (_) => ServersScreen(
+          configs: widget.configs,
+          current: _vpn.current,
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      if (_vpn.connected) await _vpn.disconnect();
+      await _vpn.connect(picked);
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Не удалось подключиться: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   void dispose() {
     _vpn.dispose();
@@ -77,11 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             icon: const Icon(Icons.dns_outlined),
             tooltip: l10n.t('servers'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ServersScreen(configs: widget.configs),
-              ),
-            ),
+            onPressed: _openServers,
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),

@@ -1,8 +1,10 @@
 package com.cyberdefency.vpn_client_app
 
+import android.Manifest
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import android.net.VpnService
 import androidx.core.content.ContextCompat
 import engine.Engine
@@ -13,6 +15,18 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 
     private var pendingPermissionResult: MethodChannel.Result? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        // The foreground VPN notification (with its disconnect action) needs
+        // an explicit runtime grant on Android 13+.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS_REQUEST)
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -119,5 +133,6 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val VPN_PERMISSION_REQUEST = 0x5647
+        private const val NOTIFICATIONS_REQUEST = 0x5648
     }
 }

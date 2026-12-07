@@ -1,14 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:vpn_client_core/subscription.dart';
 
 import '../l10n.dart';
 
-/// Servers parsed from the subscription, in failover order, with live delay
-/// probes via the Xray engine.
+/// Servers parsed from the subscription, in failover order, with live TCP
+/// delay probes. Tapping a server selects it for the next connection.
 class ServersScreen extends StatefulWidget {
-  const ServersScreen({super.key, required this.configs});
+  const ServersScreen({super.key, required this.configs, this.current});
 
   final List<LinkConfig> configs;
+  final LinkConfig? current;
 
   @override
   State<ServersScreen> createState() => _ServersScreenState();
@@ -30,6 +33,32 @@ class _ServersScreenState extends State<ServersScreen> {
   void initState() {
     super.initState();
     _ordered = orderForFailover(widget.configs);
+    _probeAll();
+  }
+
+  /// Measures a direct TCP handshake to the server (mostly the network RTT).
+  Future<void> _probeAll() async {
+    for (var index = 0; index < _ordered.length; index++) {
+      final config = _ordered[index];
+      final delay = await _probe(config);
+      if (!mounted) return;
+      setState(() => _delays[index] = delay);
+    }
+  }
+
+  Future<int?> _probe(LinkConfig config) async {
+    final watch = Stopwatch()..start();
+    try {
+      final socket = await Socket.connect(
+        config.host,
+        config.port,
+        timeout: const Duration(seconds: 3),
+      );
+      socket.destroy();
+      return watch.elapsedMilliseconds;
+    } on Object {
+      return -1;
+    }
   }
 
   String _delayText(int? delay) {
@@ -38,11 +67,30 @@ class _ServersScreenState extends State<ServersScreen> {
     return '$delay ms';
   }
 
+  bool _isCurrent(LinkConfig config) {
+    final current = widget.current;
+    return current != null &&
+        current.host == config.host &&
+        current.port == config.port;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.t('servers'))),
+      appBar: AppBar(
+        title: Text(l10n.t('servers')),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Проверить задержку',
+            onPressed: () {
+              setState(_delays.clear);
+              _probeAll();
+            },
+          ),
+        ],
+      ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _ordered.length,
@@ -59,9 +107,24 @@ class _ServersScreenState extends State<ServersScreen> {
                       : delay < 150
                           ? const Color(0xFFF59E0B)
                           : const Color(0xFFDC2626);
+          final current = _isCurrent(config);
           return Card(
+            shape: current
+                ? RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
+                    ),
+                  )
+                : null,
             child: ListTile(
-              leading: CircleAvatar(child: Text('${index + 1}')),
+              leading: CircleAvatar(
+                backgroundColor: current
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+                child: Text('${index + 1}'),
+              ),
               title: Text(
                 config.name.isEmpty ? '${config.host}:${config.port}' : config.name,
                 overflow: TextOverflow.ellipsis,
@@ -78,6 +141,7 @@ class _ServersScreenState extends State<ServersScreen> {
                   Text(_delayText(delay), style: TextStyle(color: color)),
                 ],
               ),
+              onTap: () => Navigator.of(context).pop(config),
             ),
           );
         },
