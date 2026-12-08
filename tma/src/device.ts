@@ -22,23 +22,24 @@ export interface ClientApp {
 
 // Apps that receive "Russian sites directly" with the subscription once the
 // server sends it (ru_direct_auto from /config); texts in i18n/ru.ts.
-export const AUTO_DIRECT_APPS = ["v2rayng"];
+export const AUTO_DIRECT_APPS = ["hiddify"];
 
 export const APPS: Record<Platform, ClientApp[]> = {
   android: [
-    { key: "v2rayng", name: "v2rayNG", install: "https://github.com/2dust/v2rayNG/releases" },
-    { key: "nekobox", name: "NekoBox", install: "https://github.com/MatsuriDayo/NekoBoxForAndroid/releases" },
+    { key: "hiddify", name: "Hiddify", install: "https://github.com/hiddify/hiddify-app/releases" },
   ],
   ios: [
-    { key: "karing", name: "Karing", install: "https://apps.apple.com/app/id6472431552" },
-    { key: "onexray", name: "OneXray", install: "https://apps.apple.com/app/id6745748773" },
+    { key: "hiddify", name: "Hiddify", install: "https://hiddify.com" },
   ],
-  windows: [{ key: "v2rayn", name: "v2rayN", install: "https://github.com/2dust/v2rayN/releases" }],
+  windows: [
+    { key: "hiddify", name: "Hiddify", install: "https://github.com/hiddify/hiddify-app/releases" },
+  ],
   macos: [
-    { key: "onexray", name: "OneXray", install: "https://apps.apple.com/app/id6745748773" },
-    { key: "v2rayn", name: "v2rayN", install: "https://github.com/2dust/v2rayN/releases" },
+    { key: "hiddify", name: "Hiddify", install: "https://github.com/hiddify/hiddify-app/releases" },
   ],
-  linux: [{ key: "v2rayn", name: "v2rayN", install: "https://github.com/2dust/v2rayN/releases" }],
+  linux: [
+    { key: "hiddify", name: "Hiddify", install: "https://github.com/hiddify/hiddify-app/releases" },
+  ],
 };
 
 function fromUserAgent(): Platform {
