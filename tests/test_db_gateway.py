@@ -746,7 +746,7 @@ def test_api_shapes_name_parameters_without_annotations() -> None:
     shapes = api_shapes()
     assert set(shapes) == set(remote_methods())
     assert shapes["get_user"] == "telegram_id"
-    assert shapes["create_user"] == "telegram_id,username,referred_by,utm_source"
+    assert shapes["create_user"] == "telegram_id,username,referred_by,utm_source?"
     assert shapes["ping"] == ""
     assert not any("int" in shape.split(",") for shape in shapes.values())
 
