@@ -60,7 +60,7 @@ async def cmd_status(message: Message, services: Services) -> None:
         f"Бот: отвечает\nБД: {'доступна' if db_ok else 'ошибка проверки'}\n"
         f"Режим Telegram: {mode}\n"
         f"Время проверки: {datetime.now(UTC):%Y-%m-%d %H:%M:%S} UTC\n"
-        "VPN-туннель: этой командой не проверяется."
+        "Защищённое соединение: этой командой не проверяется."
     )
 
 
