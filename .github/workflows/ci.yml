@@ -110,7 +110,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        app: [pwa, tma]
+        app: [pwa, tma, site]
     defaults:
       run:
         working-directory: ${{ matrix.app }}
