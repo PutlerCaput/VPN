@@ -110,7 +110,7 @@ def test_every_app_has_short_numbered_steps_that_start_with_its_install() -> Non
             assert 4 <= len(lines) <= 6, app.name
             for number, line in enumerate(lines, 1):
                 assert line.startswith(f"{number}. "), (app.name, line)
-            assert "Hiddify" in lines[0]
+            assert app.name in lines[0]
             assert "Скопируйте ссылку" in lines[1]
             assert len(app.steps) < 900, app.name
             # Text goes out as HTML: nothing in it may look like a tag.
@@ -181,7 +181,8 @@ def test_the_app_menu_has_one_button_per_app() -> None:
     )
 
 
-def test_the_guide_keyboard_copies_installs_and_offers_no_other_app() -> None:
+def test_the_guide_keyboard_copies_installs_and_offers_other_apps() -> None:
+    # Android offers two apps, so the "other app" switch is present.
     kb = buttons(client_guide_kb("android", HIDDIFY, SUBSCRIPTION))
     copy = kb[0]
     assert copy.copy_text is not None
@@ -191,8 +192,14 @@ def test_the_guide_keyboard_copies_installs_and_offers_no_other_app() -> None:
     assert install.url == HIDDIFY.download_url
     callbacks = [b.callback_data for b in kb]
     assert "setup:config" in callbacks  # the QR code and the reset
-    assert "setup:guide:android" not in callbacks  # one app only: nothing to switch to
+    assert "setup:guide:android" in callbacks  # two apps: can switch to the other
     assert "setup:choose" in callbacks
+
+
+def test_a_single_app_has_no_other_app_switch() -> None:
+    kb = buttons(client_guide_kb("windows", HIDDIFY, SUBSCRIPTION))
+    callbacks = [b.callback_data for b in kb]
+    assert "setup:guide:windows" not in callbacks  # one app only: nothing to switch to
 
 
 def test_a_link_too_long_to_copy_gets_no_copy_button() -> None:
@@ -387,7 +394,7 @@ def test_every_app_says_how_to_send_russian_sites_directly_and_back() -> None:
             assert 3 <= len(lines) <= 6, app.key
             for number, line in enumerate(lines, 1):
                 assert line.startswith(f"{number}. "), (app.key, line)
-            assert "Hiddify" in app.direct
+            assert app.name in app.direct
             assert lines[-1].startswith(f"{len(lines)}. ")
             # The same text is on the website, whose wording is checked in CI.
             lowered = app.direct.casefold()
