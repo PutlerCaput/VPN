@@ -146,6 +146,21 @@ async def test_returning_user_sees_the_animation_on_start(services: Any) -> None
     assert "приложении" in message.answer.await_args.args[0]
 
 
+async def test_utm_source_is_recorded_once_on_first_start(services: Any) -> None:
+    message = _message(995005)
+    await cmd_start(
+        message, CommandObject(command="start", args="ads_travel"), services
+    )
+    user = await services.db.get_user(995005)
+    assert user is not None
+    assert user["utm_source"] == "travel"
+    # A later visit with another channel keeps the first acquisition source.
+    await cmd_start(message, CommandObject(command="start", args="ads_bank"), services)
+    user = await services.db.get_user(995005)
+    assert user is not None
+    assert user["utm_source"] == "travel"
+
+
 def test_pictures_have_the_sizes_botfather_and_the_page_declare() -> None:
     wanted = {
         "branding/telegram/avatar-640.jpg": (640, 640),
