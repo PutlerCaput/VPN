@@ -106,7 +106,7 @@ def check_site(host: str) -> tuple[str, str]:
     url = f"https://{host}/"
     request = urllib.request.Request(url, headers={"User-Agent": "client-app-check"})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310  # nosec B310
             return OK, "the developer's site answers" if response.status < 400 else WARN
     except OSError as exc:
         return WARN, f"could not ask the site ({type(exc).__name__})"
