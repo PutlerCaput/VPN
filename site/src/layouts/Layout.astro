@@ -1,0 +1,62 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const nav = [
+  ["Как настроить", "/docs/setup/"],
+  ["Устройства", "/guides/devices/"],
+  ["Помощь", "/help/"],
+  ["Приватность", "/privacy/"],
+  ["Тарифы", "/pricing/"],
+];
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta name="robots" content="index,follow" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/">Cyberdefency</a>
+        <nav class="nav" aria-label="Основная навигация">
+          {nav.map(([label, href]) => (
+            <a href={href}>{label}</a>
+          ))}
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="wrap">
+        <slot />
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <div>© 2026 Cyberdefency. Справочный ресурс о защите соединения.</div>
+        <nav class="nav" aria-label="Служебная навигация">
+          <a href="/legal/terms/">Условия</a>
+          <a href="/legal/privacy/">Обработка данных</a>
+          <a href="/status/">Статус</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
