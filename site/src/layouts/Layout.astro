@@ -8,12 +8,12 @@ interface Props {
 
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const isHome = Astro.url.pathname === "/";
 const nav = [
   ["Как настроить", "/docs/setup/"],
   ["Устройства", "/guides/devices/"],
   ["Помощь", "/help/"],
   ["Приватность", "/privacy/"],
-  ["Тарифы", "/pricing/"],
 ];
 ---
 
@@ -29,28 +29,47 @@ const nav = [
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <meta name="theme-color" content="#0f172a" />
     <meta name="robots" content="index,follow" />
     <link rel="sitemap" href="/sitemap-index.xml" />
   </head>
   <body>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href="/">Cyberdefency</a>
+        <a class="brand" href="/">
+          <span class="brand-mark">C</span>
+          <span>Cyberdefency</span>
+        </a>
         <nav class="nav" aria-label="Основная навигация">
           {nav.map(([label, href]) => (
             <a href={href}>{label}</a>
           ))}
+          <a class="nav-cta" href="/pricing/">Тарифы</a>
         </nav>
       </div>
     </header>
     <main>
       <div class="wrap">
-        <slot />
+        {
+          isHome ? (
+            <slot />
+          ) : (
+            <article class="page">
+              <slot />
+            </article>
+          )
+        }
       </div>
     </main>
     <footer class="site-footer">
       <div class="wrap">
-        <div>© 2026 Cyberdefency. Справочный ресурс о защите соединения.</div>
+        <div>
+          <a class="brand" href="/">
+            <span class="brand-mark">C</span>
+            <span>Cyberdefency</span>
+          </a>
+          <p>Справочный ресурс о защите соединения в публичных сетях.</p>
+        </div>
         <nav class="nav" aria-label="Служебная навигация">
           <a href="/legal/terms/">Условия</a>
           <a href="/legal/privacy/">Обработка данных</a>
