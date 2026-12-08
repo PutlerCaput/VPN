@@ -8,7 +8,6 @@ from aiogram import Bot
 
 from config import Settings
 from db.database import Database
-from services.awg import AwgService
 from services.billing import BillingService
 from services.cryptopay import CryptoPayClient
 from services.email_login import EmailLogin
@@ -42,7 +41,6 @@ class Services:
     yookassa: YooKassaClient | None = None
     stars: StarsPayments | None = None
     health: ServiceHealth | None = None
-    awg: AwgService | None = None
     telegram_rub: TelegramRubPayments | None = None
     traffic: ServerTrafficWatch | None = None
     email_login: EmailLogin | None = None

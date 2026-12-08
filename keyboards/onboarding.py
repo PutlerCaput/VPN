@@ -4,24 +4,18 @@ from __future__ import annotations
 
 from aiogram.types import CopyTextButton, InlineKeyboardButton, InlineKeyboardMarkup
 
-from services.connection_guide import AMNEZIA_GUIDE, GUIDES, ClientApp
+from services.connection_guide import GUIDES, ClientApp
 
 # The Bot API copies at most this many characters with a copy button.
 COPY_LIMIT = 256
 DIRECT_BUTTON = "🇷🇺 Российские сайты напрямую"
 
 
-def setup_kb(awg: bool = False) -> InlineKeyboardMarkup:
+def setup_kb() -> InlineKeyboardMarkup:
     buttons = [
         InlineKeyboardButton(text=g.title, callback_data=f"setup:guide:{key}")
         for key, g in GUIDES.items()
     ]
-    if awg:
-        buttons.append(
-            InlineKeyboardButton(
-                text=f"🛰 {AMNEZIA_GUIDE.title}", callback_data="setup:guide:amnezia"
-            )
-        )
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     rows.append(
         [
@@ -127,30 +121,8 @@ def direct_kb(device_key: str, app: ClientApp) -> InlineKeyboardMarkup:
 
 
 def guide_kb(key: str) -> InlineKeyboardMarkup:
-    """The AmneziaVPN page; any other device key shows that device's apps."""
-    if key != "amnezia":
-        return client_apps_kb(key)
-    guide = AMNEZIA_GUIDE
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text=f"Установить {guide.client}", url=guide.download_url
-                )
-            ],
-            [
-                InlineKeyboardButton(
-                    text="Получить мою конфигурацию", callback_data="awg:menu"
-                )
-            ],
-            [InlineKeyboardButton(text="Не получается", callback_data="setup:help")],
-            [
-                InlineKeyboardButton(
-                    text="Другое устройство", callback_data="setup:choose"
-                )
-            ],
-        ]
-    )
+    """A device key shows that device's apps."""
+    return client_apps_kb(key)
 
 
 def help_kb() -> InlineKeyboardMarkup:

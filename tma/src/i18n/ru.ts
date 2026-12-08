@@ -22,9 +22,29 @@ const hiddifyDirect = [
   "Чтобы и российские сайты шли через сервер, отключите в Hiddify режим разделения трафика по регионам.",
 ];
 
+// Our own Android client; its routing is built in, not in the subscription.
+const cyberdefencySteps = [
+  "Скопируйте ссылку кнопкой выше.",
+  "В приложении вставьте ссылку подписки и нажмите «Проверить и загрузить».",
+  "Нажмите «Подключиться» и разрешите системе создать защищённое соединение.",
+];
+
+const cyberdefencyDirect = [
+  "Ничего настраивать не нужно: российские сайты и приложения открываются напрямую сами.",
+  "Чтобы и российские сайты шли через сервер, отключите в Cyberdefency разделение трафика по регионам.",
+  "Проверка: на yandex.ru/internet — ваш обычный адрес, на ifconfig.me — адрес сервера.",
+];
+
 /** Steps per platform and app; step 2 is the copy button that sits above them. */
 const guides: Record<string, Record<string, AppGuide>> = {
   android: {
+    cyberdefency: {
+      steps: [
+        "Установите Cyberdefency кнопкой ниже: возьмите APK для Android из раздела Releases.",
+        ...cyberdefencySteps,
+      ],
+      direct: cyberdefencyDirect,
+    },
     hiddify: {
       steps: [
         "Установите Hiddify кнопкой ниже: это официальная страница на GitHub.",

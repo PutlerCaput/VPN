@@ -41,7 +41,6 @@ from middlewares import (
     ThrottlingMiddleware,
     register_error_handler,
 )
-from services.awg import AwgAgent, AwgService
 from services.billing import BillingService
 from services.container import Services
 from services.cryptopay import CryptoPayClient
@@ -171,19 +170,6 @@ def build_services(settings: Settings, db: Database, bot: Bot) -> Services:
             if settings.telegram_payment_token is not None
             else None
         ),
-        awg=(
-            AwgService(
-                db,
-                AwgAgent(
-                    settings.awg_agent_url,
-                    settings.awg_agent_token.get_secret_value(),
-                ),
-                hiddify,
-                settings,
-            )
-            if settings.awg_enabled and settings.awg_agent_token is not None
-            else None
-        ),
         traffic=traffic,
     )
 
@@ -194,7 +180,6 @@ BOT_COMMANDS = (
     ("config", "Моя конфигурация"),
     ("connect", "Подключить устройство"),
     ("servers", "Серверы и их состояние"),
-    ("amnezia", "AmneziaWG: ключи для устройств"),
     ("help", "Помощь с подключением"),
     ("support", "Вопросы и поддержка"),
     ("autorenew", "Автопродление"),
@@ -358,7 +343,6 @@ async def run() -> None:
         ),
         stars=services.stars,
         health=services.health,
-        awg=services.awg,
         traffic=services.traffic,
         refunds=RefundWatch(
             db,
@@ -455,8 +439,6 @@ async def run() -> None:
             await services.cryptopay.close()
         if services.yookassa is not None:
             await services.yookassa.close()
-        if services.awg is not None:
-            await services.awg.agent.close()
         await bot.session.close()
         await db.close()
         logger.info("stopped")

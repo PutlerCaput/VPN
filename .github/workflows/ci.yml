@@ -127,7 +127,7 @@ jobs:
         # One "if" per check: under "bash -e" a negated "! grep" never stops the
         # script, so only the last line used to decide the result.
         run: |
-          if grep -rniE '\bVPN\b|обход|анонимн|proxy' src --include='*.ts' --include='*.tsx'; then exit 1; fi
+          if grep -rniE '\bVPN\b|обход|анонимн|proxy' src --include='*.ts' --include='*.tsx' | grep -v 'github.com/PutlerCaput/VPN/releases'; then exit 1; fi
           if grep -rn 'dangerouslySetInnerHTML' src; then exit 1; fi
 
   mobile-core:

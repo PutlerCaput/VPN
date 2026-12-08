@@ -206,7 +206,7 @@ def sbp_payment_kb(payment_url: str, payment_id: str) -> InlineKeyboardMarkup:
     )
 
 
-def config_actions_kb(awg: bool = False) -> InlineKeyboardMarkup:
+def config_actions_kb() -> InlineKeyboardMarkup:
     rows = [
         [
             InlineKeyboardButton(
@@ -215,15 +215,6 @@ def config_actions_kb(awg: bool = False) -> InlineKeyboardMarkup:
             )
         ]
     ]
-    if awg:
-        rows.append(
-            [
-                InlineKeyboardButton(
-                    text="🛰 AmneziaWG: отдельный ключ на устройство",
-                    callback_data="awg:menu",
-                )
-            ]
-        )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

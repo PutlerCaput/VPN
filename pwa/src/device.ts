@@ -62,8 +62,31 @@ const HIDDIFY_STEPS = [
   "Когда система спросит, разрешите создать защищённое соединение.",
 ];
 
+// Our own Android client; its routing is built in, not in the subscription.
+const CYBERDEFENCY_STEPS = [
+  "Скопируйте ссылку кнопкой выше.",
+  "В приложении вставьте ссылку подписки и нажмите «Проверить и загрузить».",
+  "Нажмите «Подключиться» и разрешите системе создать защищённое соединение.",
+];
+
+const CYBERDEFENCY_DIRECT = [
+  "Ничего настраивать не нужно: российские сайты и приложения открываются напрямую сами.",
+  "Чтобы и российские сайты шли через сервер, отключите в Cyberdefency разделение трафика по регионам.",
+  "Проверка: на yandex.ru/internet — ваш обычный адрес, на ifconfig.me — адрес сервера.",
+];
+
 export const APPS: Record<Platform, ClientApp[]> = {
   android: [
+    {
+      key: "cyberdefency",
+      name: "Cyberdefency",
+      install: "https://github.com/PutlerCaput/VPN/releases/latest",
+      steps: [
+        "Установите Cyberdefency кнопкой ниже: возьмите APK для Android из раздела Releases.",
+        ...CYBERDEFENCY_STEPS,
+      ],
+      direct: CYBERDEFENCY_DIRECT,
+    },
     {
       key: "hiddify",
       name: "Hiddify",

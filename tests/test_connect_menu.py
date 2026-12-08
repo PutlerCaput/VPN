@@ -35,6 +35,7 @@ from keyboards.onboarding import (
 from services.connection_guide import (
     AUTO_DIRECT_NOTE,
     AUTO_DIRECT_STEPS,
+    CYBERDEFENCY,
     DIRECT_CHECK,
     DIRECT_INTRO,
     GUIDES,
@@ -85,9 +86,9 @@ async def active_owner(services: Any, link: str | None = SUBSCRIPTION) -> None:
 
 
 # ---------------------------------------------------------------- the data
-def test_each_device_offers_hiddify() -> None:
+def test_each_device_offers_the_apps() -> None:
     assert {d: [a.name for a in g.apps] for d, g in GUIDES.items()} == {
-        "android": ["Hiddify"],
+        "android": ["Cyberdefency", "Hiddify"],
         "ios": ["Hiddify"],
         "windows": ["Hiddify"],
         "macos": ["Hiddify"],
@@ -109,7 +110,7 @@ def test_every_app_has_short_numbered_steps_that_start_with_its_install() -> Non
             assert 4 <= len(lines) <= 6, app.name
             for number, line in enumerate(lines, 1):
                 assert line.startswith(f"{number}. "), (app.name, line)
-            assert "Hiddify" in lines[0]
+            assert app.name in lines[0]
             assert "Скопируйте ссылку" in lines[1]
             assert len(app.steps) < 900, app.name
             # Text goes out as HTML: nothing in it may look like a tag.
@@ -126,6 +127,7 @@ def test_install_buttons_go_to_the_developers_own_pages() -> None:
 
 
 def test_find_app_rejects_stale_buttons() -> None:
+    assert find_app("android", "cyberdefency")[1] is CYBERDEFENCY
     found = find_app("android", "hiddify")
     assert found is not None
     assert found[1] is HIDDIFY
@@ -162,7 +164,6 @@ def test_the_device_menu_lists_five_devices_and_the_help_buttons() -> None:
         "setup:killswitch",
         "setup:help",
     ]
-    assert "setup:guide:amnezia" in [b.callback_data for b in buttons(setup_kb(True))]
     assert "Android" in SETUP_TEXT or "устройство" in SETUP_TEXT
 
 
@@ -180,7 +181,8 @@ def test_the_app_menu_has_one_button_per_app() -> None:
     )
 
 
-def test_the_guide_keyboard_copies_installs_and_offers_no_other_app() -> None:
+def test_the_guide_keyboard_copies_installs_and_offers_other_apps() -> None:
+    # Android offers two apps, so the "other app" switch is present.
     kb = buttons(client_guide_kb("android", HIDDIFY, SUBSCRIPTION))
     copy = kb[0]
     assert copy.copy_text is not None
@@ -190,8 +192,14 @@ def test_the_guide_keyboard_copies_installs_and_offers_no_other_app() -> None:
     assert install.url == HIDDIFY.download_url
     callbacks = [b.callback_data for b in kb]
     assert "setup:config" in callbacks  # the QR code and the reset
-    assert "setup:guide:android" not in callbacks  # one app only: nothing to switch to
+    assert "setup:guide:android" in callbacks  # two apps: can switch to the other
     assert "setup:choose" in callbacks
+
+
+def test_a_single_app_has_no_other_app_switch() -> None:
+    kb = buttons(client_guide_kb("windows", HIDDIFY, SUBSCRIPTION))
+    callbacks = [b.callback_data for b in kb]
+    assert "setup:guide:windows" not in callbacks  # one app only: nothing to switch to
 
 
 def test_a_link_too_long_to_copy_gets_no_copy_button() -> None:
@@ -239,14 +247,30 @@ async def test_choosing_a_device_with_one_app_goes_straight_to_its_guide(
 ) -> None:
     await active_owner(services)
     message = message_for(OWNER)
+    callback = callback_for("setup:guide:windows", message)
+    await setup_action(callback, AsyncMock(), services)
+    text = message.answer.call_args.args[0]
+    markup = message.answer.call_args.kwargs["reply_markup"]
+    assert "<b>Windows · Hiddify</b>" in text
+    assert SUBSCRIPTION in text  # the link comes with the app
+    assert "setup:app:windows:hiddify" not in [b.callback_data for b in buttons(markup)]
+    services.provisioning.fresh_config.assert_awaited_once_with(OWNER)
+
+
+async def test_choosing_android_asks_which_app(services: Any) -> None:
+    await active_owner(services)
+    message = message_for(OWNER)
     callback = callback_for("setup:guide:android", message)
     await setup_action(callback, AsyncMock(), services)
     text = message.answer.call_args.args[0]
     markup = message.answer.call_args.kwargs["reply_markup"]
-    assert "<b>Android · Hiddify</b>" in text
-    assert SUBSCRIPTION in text  # the link comes with the app
-    assert "setup:app:android:hiddify" not in [b.callback_data for b in buttons(markup)]
-    services.provisioning.fresh_config.assert_awaited_once_with(OWNER)
+    assert "<b>Android</b>" in text
+    assert SUBSCRIPTION not in text  # the link comes with the chosen app
+    assert [b.callback_data for b in buttons(markup)][:2] == [
+        "setup:app:android:cyberdefency",
+        "setup:app:android:hiddify",
+    ]
+    services.provisioning.fresh_config.assert_not_awaited()
 
 
 async def test_choosing_an_app_sends_the_link_the_steps_and_the_buttons(
@@ -370,7 +394,7 @@ def test_every_app_says_how_to_send_russian_sites_directly_and_back() -> None:
             assert 3 <= len(lines) <= 6, app.key
             for number, line in enumerate(lines, 1):
                 assert line.startswith(f"{number}. "), (app.key, line)
-            assert "Hiddify" in app.direct
+            assert app.name in app.direct
             assert lines[-1].startswith(f"{len(lines)}. ")
             # The same text is on the website, whose wording is checked in CI.
             lowered = app.direct.casefold()

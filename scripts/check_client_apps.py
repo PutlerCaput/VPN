@@ -25,13 +25,15 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from services.connection_guide import AMNEZIA_GUIDE, GUIDES
+from services.connection_guide import GUIDES
 
 STOREFRONT = "ru"
 STALE_DAYS = 365
 TIMEOUT = 20
 STORE_URL = re.compile(r"^https://apps\.apple\.com/app/id(\d+)$")
-GITHUB_URL = re.compile(r"^https://github\.com/([\w.-]+)/([\w.-]+)/releases$")
+GITHUB_URL = re.compile(
+    r"^https://github\.com/([\w.-]+)/([\w.-]+)/releases(?:/latest)?$"
+)
 # The developer's own site (no App Store / GitHub release to query): checked that
 # it answers over HTTPS. Only hiddify.com is accepted.
 SITE_URL = re.compile(r"^https://hiddify\.com(?:/.*)?$")
@@ -98,7 +100,6 @@ def offered_apps() -> dict[str, tuple[str, list[str]]]:
         for app in guide.apps:
             _, devices = found.setdefault(app.download_url, (app.name, []))
             devices.append(device)
-    found.setdefault(AMNEZIA_GUIDE.download_url, (AMNEZIA_GUIDE.client, ["amnezia"]))
     return found
 
 

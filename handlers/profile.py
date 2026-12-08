@@ -137,7 +137,6 @@ async def deliver_config(message: Message, owner_id: int, services: Services) ->
         message,
         access.link,
         access.expires_at,
-        awg=services.awg is not None,
     )
     if notice := outage_suffix(services):
         await message.answer(notice.strip())
@@ -203,5 +202,4 @@ async def cb_revoke(callback: CallbackQuery, services: Services) -> None:
         message,
         link,
         user["expires_at"] if user else None,
-        awg=services.awg is not None,
     )

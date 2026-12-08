@@ -302,7 +302,7 @@ class Settings(BaseSettings):
     sub_sources_per_user_day: int = Field(12, ge=1, le=10_000)
 
     # --- AmneziaWG: second protocol, one key per device ----------------------
-    # Requires the separate cyberdefency-awg container (scripts/install_awg.sh).
+    # Removed from the bot; kept only as an optional secret for a future return.
     awg_enabled: bool = False
     awg_agent_url: str = "http://cyberdefency-awg:8090"
     awg_agent_token: SecretStr | None = None

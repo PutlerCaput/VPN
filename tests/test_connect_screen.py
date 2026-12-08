@@ -18,6 +18,7 @@ from services.connection_guide import (
     AUTO_DIRECT_APPS,
     AUTO_DIRECT_NOTE,
     AUTO_DIRECT_STEPS,
+    CYBERDEFENCY_URL,
     DIRECT_CHECK,
     DIRECT_INTRO,
     GUIDES,
@@ -29,12 +30,13 @@ ROOT = Path(__file__).resolve().parents[1]
 APPS = ["pwa", "tma"]
 
 # A wrong install link in a security product could send a buyer to a look-alike,
-# so the set of hosts is closed and checked: Hiddify ships on GitHub, and its iOS
-# build comes from the developer's own site.
+# so the set of hosts is closed and checked: Hiddify ships on GitHub, its iOS
+# build comes from the developer's own site, and our app ships on GitHub too.
 OFFICIAL_INSTALL_HOSTS = {"github.com", "hiddify.com"}
 OFFICIAL_INSTALL_URLS = {
     HIDDIFY_URL,
     HIDDIFY_SITE,
+    CYBERDEFENCY_URL,
 }
 # Apps the owner once chose and that were taken out, with the reason. A removed
 # app must not come back by accident; bringing one back means checking it again.
@@ -97,7 +99,7 @@ def test_the_apps_for_each_device_are_the_bots(app: str) -> None:
 
 def test_the_apps_offered_for_each_device() -> None:
     offered = {
-        "android": ["Hiddify"],
+        "android": ["Cyberdefency", "Hiddify"],
         "ios": ["Hiddify"],
         "windows": ["Hiddify"],
         "macos": ["Hiddify"],
@@ -212,8 +214,14 @@ def test_the_russian_sites_steps_are_the_same_in_all_three_places() -> None:
     tma = (ROOT / "tma" / "src" / "i18n" / "ru.ts").read_text(encoding="utf-8")
     for guide in GUIDES.values():
         for app in guide.apps:
-            # Hiddify's direct steps equal the auto steps in every place.
-            assert _bot_steps(app.direct) == _bot_steps(AUTO_DIRECT_STEPS), app.key
+            if app.key == "hiddify":
+                # Hiddify's direct steps equal the auto steps in every place.
+                assert _bot_steps(app.direct) == _bot_steps(AUTO_DIRECT_STEPS), app.key
+            else:
+                # Our own app has its own routing steps, equal in the bot and PWA.
+                assert _ts_array(pwa, f"{app.key.upper()}_DIRECT") == _bot_steps(
+                    app.direct
+                ), app.key
     assert _ts_string(pwa, "export const DIRECT_INTRO") == DIRECT_INTRO
     assert _ts_string(pwa, "export const DIRECT_CHECK") == DIRECT_CHECK
     assert _ts_string(tma, "directIntro:") == DIRECT_INTRO

@@ -13,12 +13,10 @@ from keyboards.onboarding import (
     client_apps_kb,
     client_guide_kb,
     direct_kb,
-    guide_kb,
     help_kb,
     setup_kb,
 )
 from services.connection_guide import (
-    AMNEZIA_GUIDE,
     AUTO_DIRECT_NOTE,
     AUTO_DIRECT_STEPS,
     DIRECT_CHECK,
@@ -138,8 +136,7 @@ async def start_setup(
     message: Message, state: FSMContext, services: Services | None = None
 ) -> None:
     await state.clear()
-    awg = services is not None and services.awg is not None
-    await message.answer(SETUP_TEXT, reply_markup=setup_kb(awg))
+    await message.answer(SETUP_TEXT, reply_markup=setup_kb())
 
 
 @router.message(Command("help"))
@@ -163,18 +160,6 @@ async def setup_action(
     action = callback.data or ""
     if action.startswith("setup:guide:"):
         key = action.removeprefix("setup:guide:")
-        if key == "amnezia" and services.awg is not None:
-            await callback.answer()
-            await state.clear()
-            await message.answer(
-                f"📱 <b>{AMNEZIA_GUIDE.title} · {AMNEZIA_GUIDE.client}</b>\n\n"
-                f"{AMNEZIA_GUIDE.steps}\n\n"
-                "На одном устройстве удобнее импорт по ссылке. "
-                "QR-код можно сканировать с другого экрана. "
-                "Ссылку и QR-код никому не передавайте.",
-                reply_markup=guide_kb(key),
-            )
-            return
         device = GUIDES.get(key)
         if device is None:
             await callback.answer("Выберите устройство заново: /connect.")
