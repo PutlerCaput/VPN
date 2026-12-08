@@ -178,7 +178,7 @@ def servers_text(report: HealthReport, *, subscription: bool) -> str:
     checked = time.strftime("%H:%M UTC", time.gmtime(report.checked_at))
     lines.append("")
     lines.append(f"Проверено: {checked}.")
-    lines.append("ℹ️ Данные панели, не проверка VPN-подключения из РФ.")
+    lines.append("ℹ️ Данные панели, не проверка защищённого соединения из РФ.")
     if subscription and len(report.locations) > 1:
         lines.append(
             "Проверьте список маршрутов в клиенте; выбор и резервирование "

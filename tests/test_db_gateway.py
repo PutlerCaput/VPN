@@ -502,7 +502,11 @@ async def test_a_backup_needs_the_token_and_leaves_nothing_behind(
 
     async with http.get(gateway.make_url("/v1/backup")) as response:
         assert response.status == 401
-    before = set(Path(tempfile.gettempdir()).glob(".backup-*.db"))
+    before = set(
+        await asyncio.to_thread(
+            lambda: list(Path(tempfile.gettempdir()).glob(".backup-*.db"))
+        )
+    )
     async with http.get(gateway.make_url("/v1/backup"), headers=AUTH) as response:
         assert response.status == 200
         body = await response.read()
@@ -510,7 +514,14 @@ async def test_a_backup_needs_the_token_and_leaves_nothing_behind(
         assert len(response.headers["X-Content-SHA256"]) == 64
     # The gateway removes its copy right after sending it; give it a moment.
     for _ in range(40):
-        left = set(Path(tempfile.gettempdir()).glob(".backup-*.db")) - before
+        left = (
+            set(
+                await asyncio.to_thread(
+                    lambda: list(Path(tempfile.gettempdir()).glob(".backup-*.db"))
+                )
+            )
+            - before
+        )
         if not left:
             break
         await asyncio.sleep(0.05)

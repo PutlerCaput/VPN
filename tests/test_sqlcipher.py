@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 import subprocess
 import sys
@@ -24,7 +25,7 @@ async def test_encrypted_roundtrip_and_wrong_key(tmp_path: Path) -> None:
     await db.set_receipt_email(111, "alice@example.com")
     await db.close()
 
-    raw = Path(path).read_bytes()
+    raw = await asyncio.to_thread(Path(path).read_bytes)
     assert not raw.startswith(b"SQLite format 3")
     assert b"alice@example.com" not in raw
     plain = sqlite3.connect(path)

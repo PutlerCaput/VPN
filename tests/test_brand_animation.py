@@ -90,7 +90,7 @@ async def test_long_text_is_sent_after_the_animation() -> None:
     message.answer_animation.return_value = _uploaded()
     text = "x" * (CAPTION_LIMIT + 1)
     await send_branded(text, enabled=True, reply_markup="kb", message=message)
-    args, kwargs = message.answer_animation.await_args
+    _args, kwargs = message.answer_animation.await_args
     assert kwargs["caption"] is None
     assert kwargs["reply_markup"] is None
     message.answer.assert_awaited_once_with(text, reply_markup="kb")

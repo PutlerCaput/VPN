@@ -76,8 +76,7 @@ def status_text(
     tier = TIERS.get(str(user.get("tier") or ""))
     if tier and trial and user["status"] == "active":
         lines.append(
-            f"<b>Тариф:</b> пробный период ({tier.title}, до {tier.devices} "
-            "устройств)"
+            f"<b>Тариф:</b> пробный период ({tier.title}, до {tier.devices} устройств)"
         )
     elif tier and user["status"] in ("active", "suspended", "expired"):
         terms = f"до {tier.devices} устройств"

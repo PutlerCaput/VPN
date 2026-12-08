@@ -36,7 +36,7 @@ async def test_throttle_warnings_forget_expired_users() -> None:
     middleware = ThrottlingMiddleware(SlidingWindowLimiter(limit=1, window_seconds=60))
     data = {"event_from_user": USER}
     await middleware(AsyncMock(), MagicMock(), data)  # the only allowed request
-    middleware._warned = {user_id: -1e9 for user_id in range(WARNED_PRUNE_SIZE + 5)}
+    middleware._warned = dict.fromkeys(range(WARNED_PRUNE_SIZE + 5), -1000000000.0)
     handler = AsyncMock()
 
     await middleware(handler, MagicMock(), data)

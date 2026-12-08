@@ -27,14 +27,14 @@ from services.yookassa import YooKassaClient, YooKassaError
     ],
 )
 def test_rejects_unprotected_or_ambiguous_proxy(url: str) -> None:
-    with pytest.raises(ValidationError, match="yookassa_proxy_url"):
+    with pytest.raises(ValidationError, match=r"yookassa_proxy_url"):
         Settings(_env_file=None, yookassa_egress="ru_gateway", yookassa_proxy_url=url)
 
 
 def test_gateway_cannot_silently_turn_into_direct_route() -> None:
-    with pytest.raises(ValidationError, match="required for ru_gateway"):
+    with pytest.raises(ValidationError, match=r"required for ru_gateway"):
         Settings(_env_file=None, yookassa_egress="ru_gateway")
-    with pytest.raises(ValidationError, match="requires yookassa_egress"):
+    with pytest.raises(ValidationError, match=r"requires yookassa_egress"):
         Settings(_env_file=None, yookassa_proxy_url="http://10.203.0.1:3128")
     settings = Settings(
         _env_file=None,
@@ -86,7 +86,7 @@ async def test_connect_proxy_failure_never_contacts_payment_server_directly(
         timeout=2,
     )
     try:
-        with pytest.raises(YooKassaError, match="transport error ProxyError"):
+        with pytest.raises(YooKassaError, match=r"transport error ProxyError"):
             await client.create_payment(
                 payment_id="a" * 32,
                 amount_rub=300,
@@ -119,7 +119,7 @@ def test_renderer_rejects_injection_and_public_tunnel_binds(
     ru_ip: str,
     de_ip: str,
 ) -> None:
-    with pytest.raises(ValueError, match="domain must|RFC1918|must differ"):
+    with pytest.raises(ValueError, match=r"domain must|RFC1918|must differ"):
         render(domain, ru_ip, de_ip)
 
 

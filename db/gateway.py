@@ -517,13 +517,15 @@ class DatabaseFileMissingError(RuntimeError):
     pass
 
 
+def _database_file_is_present(path: str) -> bool:
+    candidate = Path(path)
+    return candidate.is_file() and candidate.stat().st_size > 0
+
+
 async def serve(settings: GatewaySettings) -> None:
     path = settings.database_path
-    if (
-        path != ":memory:"
-        and not settings.db_gateway_create
-        and not (Path(path).is_file() and Path(path).stat().st_size > 0)
-    ):
+    present = await asyncio.to_thread(_database_file_is_present, path)
+    if path != ":memory:" and not settings.db_gateway_create and not present:
         raise DatabaseFileMissingError(
             f"{path} does not exist or is empty. Put the database file there, "
             "or set DB_GATEWAY_CREATE=true to start with a new empty database"

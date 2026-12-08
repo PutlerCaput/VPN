@@ -325,7 +325,7 @@ class BillingService:
             await audit(
                 self.db, telegram_id, "subscription_created", subscription_id, tier=tier
             )
-        title, description, label = invoice_texts(tier, 1)
+        _title, description, label = invoice_texts(tier, 1)
         return CreatedPayment(
             payment_id=subscription_id,
             method="stars",

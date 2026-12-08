@@ -124,7 +124,7 @@ def test_config_validation() -> None:
         bad = agent_module.Config(
             **{"endpoint_host": "203.0.113.5", "token": "t" * 40, **change}
         )
-        with pytest.raises(ValueError, match="AWG_|token"):
+        with pytest.raises(ValueError, match=r"AWG_|token"):
             bad.validate()
 
 
@@ -172,7 +172,7 @@ def test_upsert_allocates_keeps_and_restores_addresses(agent: Any) -> None:
         {"public_key": key(1), "preshared_key": key(2), "enabled": "yes"},
         {"public_key": key(1) + "\nPostUp", "preshared_key": key(2), "enabled": True},
     ):
-        with pytest.raises(ValueError, match="invalid peer"):
+        with pytest.raises(ValueError, match=r"invalid peer"):
             agent.upsert(bad)
 
 
@@ -617,6 +617,6 @@ async def test_agent_answer_that_is_not_json_is_an_agent_error() -> None:
         return httpx.Response(200, text="<html>upstream down</html>")
 
     agent = AwgAgent("http://awg.test", "t", transport=httpx.MockTransport(handler))
-    with pytest.raises(AwgError, match="malformed"):
+    with pytest.raises(AwgError, match=r"malformed"):
         await agent.info()
     await agent.close()

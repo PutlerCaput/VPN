@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import sys
@@ -114,7 +115,7 @@ async def test_failures_never_publish_success_receipt_or_remove_archive(
         )
     assert not receipt.exists()
     assert archive.path.is_file()
-    assert not list(tmp_path.glob(".r2-receipt-*"))
+    assert not await asyncio.to_thread(lambda: list(tmp_path.glob(".r2-receipt-*")))
 
 
 async def test_download_timeout_kills_child_and_leaves_source(

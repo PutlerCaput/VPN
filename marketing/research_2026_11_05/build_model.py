@@ -372,7 +372,7 @@ def main() -> None:
         plans.write_formula(
             row,
             7,
-            f'=G{r}-A{r}*({refs["support_and_risk_rub_per_active"]}+{refs["vpn_node_rub_per_month"]}/{refs["active_customers_per_node"]})',
+            f"=G{r}-A{r}*({refs['support_and_risk_rub_per_active']}+{refs['vpn_node_rub_per_month']}/{refs['active_customers_per_node']})",
             rub,
             price * (1 - rates)
             - n
@@ -403,26 +403,26 @@ def main() -> None:
     plans.write("C15", "Вклад/клиента")
     plans.write_formula(
         "D15",
-        f'=D14*(1-({deduction_formula}))-{refs["support_and_risk_rub_per_active"]}-{refs["vpn_node_rub_per_month"]}/{refs["active_customers_per_node"]}',
+        f"=D14*(1-({deduction_formula}))-{refs['support_and_risk_rub_per_active']}-{refs['vpn_node_rub_per_month']}/{refs['active_customers_per_node']}",
         rub,
         contribution,
     )
     plans.write("C16", "LTV6, приближение")
     retention_terms = "+".join(
-        f'(1-{refs["monthly_equivalent_churn"]})^{n}' for n in range(6)
+        f"(1-{refs['monthly_equivalent_churn']})^{n}" for n in range(6)
     )
     plans.write_formula("D16", f"=D15*({retention_terms})", rub, ltv6)
     plans.write("C17", "LTV6 / CAC")
     plans.write_formula(
         "D17",
-        f'=IFERROR(D16/{refs["cac_all_in_rub"]},0)',
+        f"=IFERROR(D16/{refs['cac_all_in_rub']},0)",
         rub,
         ltv6 / a["cac_all_in_rub"],
     )
     plans.write("C18", "CAC / вклад")
     plans.write_formula(
         "D18",
-        f'=IF(D15>0,{refs["cac_all_in_rub"]}/D15,NA())',
+        f"=IF(D15>0,{refs['cac_all_in_rub']}/D15,NA())",
         rub,
         a["cac_all_in_rub"] / contribution,
     )
@@ -471,35 +471,35 @@ def main() -> None:
         sheet.write(row, 0, n, integer)
         formulas = {
             1: (
-                f'=ROUNDUP(A{r}/{refs["active_customers_per_node"]},0)+{refs["spare_nodes"]}',
+                f"=ROUNDUP(A{r}/{refs['active_customers_per_node']},0)+{refs['spare_nodes']}",
                 data["nodes"],
             ),
             2: (f"=A{r}*Plans!$D$14", data["revenue"]),
             3: (f"=C{r}*({deduction_formula})", n * arpu * rates),
             4: (
-                f'=A{r}*{refs["support_and_risk_rub_per_active"]}',
+                f"=A{r}*{refs['support_and_risk_rub_per_active']}",
                 n * a["support_and_risk_rub_per_active"],
             ),
             5: (
-                f'=B{r}*{refs["vpn_node_rub_per_month"]}',
+                f"=B{r}*{refs['vpn_node_rub_per_month']}",
                 data["nodes"] * a["vpn_node_rub_per_month"],
             ),
             6: (
-                f'={refs["control_fixed_rub_per_month"]}',
+                f"={refs['control_fixed_rub_per_month']}",
                 a["control_fixed_rub_per_month"],
             ),
             7: (
-                f'=A{r}*{refs["monthly_equivalent_churn"]}*{refs["cac_all_in_rub"]}',
+                f"=A{r}*{refs['monthly_equivalent_churn']}*{refs['cac_all_in_rub']}",
                 n * a["monthly_equivalent_churn"] * a["cac_all_in_rub"],
             ),
             8: (
-                f'=MAX(0,L{r}-(B{r}-{refs["spare_nodes"]})*{refs["node_included_traffic_gb"]})*{refs["overage_rub_per_gb"]}',
+                f"=MAX(0,L{r}-(B{r}-{refs['spare_nodes']})*{refs['node_included_traffic_gb']})*{refs['overage_rub_per_gb']}",
                 data["overage"],
             ),
             9: (f"=C{r}-SUM(D{r}:I{r})", data["cash_result"]),
-            10: (f'=J{r}-{refs["owner_time_rub_per_month"]}', data["after_owner_time"]),
+            10: (f"=J{r}-{refs['owner_time_rub_per_month']}", data["after_owner_time"]),
             11: (
-                f'=A{r}*{refs["average_customer_traffic_gb"]}*(1+{refs["traffic_overhead_ratio"]})',
+                f"=A{r}*{refs['average_customer_traffic_gb']}*(1+{refs['traffic_overhead_ratio']})",
                 data["traffic"],
             ),
         }
@@ -552,7 +552,7 @@ def main() -> None:
     acq.write("A18", "Максимальный CPM при целевом CAC")
     acq.write_formula(
         "B18",
-        f'={refs["cac_all_in_rub"]}*1000*B8*B9*B10*B11*B6',
+        f"={refs['cac_all_in_rub']}*1000*B8*B9*B10*B11*B6",
         rub,
         a["cac_all_in_rub"] * 1000 * 0.015 * 0.6 * 0.7 * 0.3 * 0.8,
     )

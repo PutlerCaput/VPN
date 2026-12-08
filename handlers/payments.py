@@ -112,8 +112,7 @@ def tiers_text(
     """Tier overview: only what the service really provides today."""
     title = METHOD_TITLES.get(method, method)
     blocks = [
-        "🛡 <b>Тарифы и сроки</b>\n"
-        f"Оплата: {title}. Разовый платёж, без автопродления."
+        f"🛡 <b>Тарифы и сроки</b>\nОплата: {title}. Разовый платёж, без автопродления."
     ]
     for key, tier in TIERS.items():
         if key not in enabled:

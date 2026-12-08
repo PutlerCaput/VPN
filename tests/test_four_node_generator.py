@@ -139,9 +139,7 @@ class FourNodeTests(unittest.TestCase):
         from subprocess import CompletedProcess
 
         output = (
-            f"PrivateKey: {'A' * 43}\n"
-            f"Password (PublicKey): {'B' * 43}\n"
-            "Hash32: test\n"
+            f"PrivateKey: {'A' * 43}\nPassword (PublicKey): {'B' * 43}\nHash32: test\n"
         )
         with patch(
             "deploy.four_node.generate.subprocess.run",

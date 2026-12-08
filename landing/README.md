@@ -36,11 +36,13 @@ passes an adapter around `services.yookassa.YooKassaClient`:
 from landing.app import create_app
 from services.yookassa import YooKassaClient
 
+
 async def create(payment_id, amount_rub, months):
     payment = await client.create_payment(
         payment_id=payment_id, amount_rub=amount_rub, months=months, email=None
     )
     return payment.confirmation_url
+
 
 app = create_app(payment_creator=SimpleNamespace(create=create))
 ```

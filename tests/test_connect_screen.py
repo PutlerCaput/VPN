@@ -1,10 +1,10 @@
-"""The connect screen (PWA and Mini App): the same apps as the bot, official links only.
+"""The connect screen (PWA and Mini App): the same app as the bot, official links only.
 
-Each screen offers the apps the owner chose for the visitor's device, copies the
-link when an app is chosen and shows a short list of steps. The install links
-are the developers' own pages; they are checked here against a closed list of
-hosts and against the bot's (services/connection_guide.py), so that a typo in one
-of the three places cannot send a buyer of a security product to a look-alike.
+Each screen offers Hiddify for the visitor's device, copies the link when it is
+chosen and shows a short list of steps. The install link is the developer's own
+page; it is checked here against a closed list of hosts and against the bot's
+(services/connection_guide.py), so that a typo in one of the three places cannot
+send a buyer of a security product to a look-alike.
 """
 
 from __future__ import annotations
@@ -21,38 +21,35 @@ from services.connection_guide import (
     DIRECT_CHECK,
     DIRECT_INTRO,
     GUIDES,
-    KARING_URL,
-    NEKOBOX_URL,
-    ONEXRAY_URL,
-    V2RAYN_URL,
-    V2RAYNG_URL,
+    HIDDIFY_SITE,
+    HIDDIFY_URL,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ["pwa", "tma"]
 
 # A wrong install link in a security product could send a buyer to a look-alike,
-# so the set of hosts is closed and checked: the apps ship on GitHub and in the
-# app stores.
-OFFICIAL_INSTALL_HOSTS = {"apps.apple.com", "play.google.com", "github.com"}
+# so the set of hosts is closed and checked: Hiddify ships on GitHub, and its iOS
+# build comes from the developer's own site.
+OFFICIAL_INSTALL_HOSTS = {"github.com", "hiddify.com"}
 OFFICIAL_INSTALL_URLS = {
-    V2RAYNG_URL,
-    NEKOBOX_URL,
-    V2RAYN_URL,
-    KARING_URL,
-    ONEXRAY_URL,
+    HIDDIFY_URL,
+    HIDDIFY_SITE,
 }
 # Apps the owner once chose and that were taken out, with the reason. A removed
-# app must not come back by accident; bringing one back means checking it again
-# (docs/CONNECT_APPS.md).
+# app must not come back by accident; bringing one back means checking it again.
 REMOVED_APPS = {
     "nekoray": "its repository was archived in March 2025",
     "foxray": "gone from the App Store; a search finds an unrelated look-alike",
     "v2box": "removed from the Russian App Store in March 2026",
-    "hiddify": "not in the Russian App Store",
     "streisand": "removed from the Russian App Store in March 2026",
     "happ": "removed from the Russian App Store in March 2026",
     "v2raytun": "removed from the Russian App Store in March 2026",
+    "v2rayng": "the owner offers only Hiddify now",
+    "nekobox": "the owner offers only Hiddify now",
+    "karing": "the owner offers only Hiddify now",
+    "onexray": "the owner offers only Hiddify now",
+    "v2rayn": "the owner offers only Hiddify now",
 }
 
 # "key", "name" and "install", in this order, are what both device modules share.
@@ -100,11 +97,11 @@ def test_the_apps_for_each_device_are_the_bots(app: str) -> None:
 
 def test_the_apps_offered_for_each_device() -> None:
     offered = {
-        "android": ["v2rayNG", "NekoBox"],
-        "ios": ["Karing", "OneXray"],
-        "windows": ["v2rayN"],
-        "macos": ["OneXray", "v2rayN"],
-        "linux": ["v2rayN"],
+        "android": ["Hiddify"],
+        "ios": ["Hiddify"],
+        "windows": ["Hiddify"],
+        "macos": ["Hiddify"],
+        "linux": ["Hiddify"],
     }
     assert {d: [a.name for a in g.apps] for d, g in GUIDES.items()} == offered
 
@@ -120,13 +117,6 @@ def test_removed_apps_do_not_come_back(app: str) -> None:
         names = {name.lower() for _, name, _ in entries}
     assert not keys & set(REMOVED_APPS)
     assert not names & set(REMOVED_APPS)
-
-
-def test_app_store_links_name_the_app_by_its_id() -> None:
-    # A search by name finds look-alikes: the link must be the app's own page.
-    for url in OFFICIAL_INSTALL_URLS:
-        if "apps.apple.com" in url:
-            assert re.fullmatch(r"https://apps\.apple\.com/app/id\d+", url), url
 
 
 @pytest.mark.parametrize("app", APPS)
@@ -195,7 +185,6 @@ def test_the_one_tap_bouncer_is_gone() -> None:
             if path.suffix in {".ts", ".tsx", ".py"}:
                 text = path.read_text(encoding="utf-8")
                 assert "connect.html" not in text, path
-                # (docs/CONNECT_APPS.md is the list of offered apps, not the old table)
                 assert not re.search(r"\bCONNECT_APPS\b(?!\.md)", text), path
                 assert "connect_app_kb" not in text, path
 
@@ -217,29 +206,14 @@ def _bot_steps(direct: str) -> list[str]:
     return [re.sub(r"^\d+\. ", "", line) for line in direct.split("\n")]
 
 
-def test_windows_connection_note_is_the_same_in_all_three_places() -> None:
-    pwa = _device("pwa").split("  windows: [", 1)[1].split("  macos: [", 1)[0]
-    tma = (ROOT / "tma" / "src" / "i18n" / "ru.ts").read_text(encoding="utf-8")
-    tma = tma.split("  windows: {", 1)[1].split("  macos: {", 1)[0]
-    note = GUIDES["windows"].apps[0].note
-    assert "системный прокси" in note.lower()
-    assert "TUN" in note
-    assert _ts_string(pwa, "note:") == _ts_string(tma, "note:") == note
-
-
 # ------------------------------------------------- Russian sites, directly
 def test_the_russian_sites_steps_are_the_same_in_all_three_places() -> None:
     pwa = _device("pwa")
     tma = (ROOT / "tma" / "src" / "i18n" / "ru.ts").read_text(encoding="utf-8")
-    seen: set[str] = set()
     for guide in GUIDES.values():
         for app in guide.apps:
-            if app.key in seen:
-                continue
-            seen.add(app.key)
-            steps = _bot_steps(app.direct)
-            assert _ts_array(pwa, f"{app.key.upper()}_DIRECT") == steps, app.key
-            assert _ts_array(tma, f"{app.key}Direct") == steps, app.key
+            # Hiddify's direct steps equal the auto steps in every place.
+            assert _bot_steps(app.direct) == _bot_steps(AUTO_DIRECT_STEPS), app.key
     assert _ts_string(pwa, "export const DIRECT_INTRO") == DIRECT_INTRO
     assert _ts_string(pwa, "export const DIRECT_CHECK") == DIRECT_CHECK
     assert _ts_string(tma, "directIntro:") == DIRECT_INTRO

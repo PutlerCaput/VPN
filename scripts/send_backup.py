@@ -26,19 +26,27 @@ USAGE = 2
 TOO_BIG = 3
 
 
+def _file_size(path: str) -> tuple[bool, int]:
+    """(exists, size_in_bytes). File system calls off the event loop."""
+    file = Path(path)
+    if not file.is_file():
+        return False, 0
+    return True, file.stat().st_size
+
+
 async def deliver(bot: Any, owner: int, kind: str, text: str, path: str) -> int:
     """Send through `bot`. Returns the exit code."""
     if kind == "file":
         from aiogram.types import FSInputFile
 
-        file = Path(path)
-        if not file.is_file():
+        present, size = await asyncio.to_thread(_file_size, path)
+        if not present:
             print("NO_FILE")
             return 1
-        if file.stat().st_size > MAX_BYTES:
+        if size > MAX_BYTES:
             print("TOO_BIG")
             return TOO_BIG
-        await bot.send_document(owner, FSInputFile(file), caption=text or None)
+        await bot.send_document(owner, FSInputFile(path), caption=text or None)
     else:
         await bot.send_message(owner, text)
     print("SENT")
