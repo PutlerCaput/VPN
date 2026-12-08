@@ -33,8 +33,8 @@ TIMEOUT = 20
 STORE_URL = re.compile(r"^https://apps\.apple\.com/app/id(\d+)$")
 GITHUB_URL = re.compile(r"^https://github\.com/([\w.-]+)/([\w.-]+)/releases$")
 # The developer's own site (no App Store / GitHub release to query): checked that
-# it answers over HTTPS.
-SITE_URL = re.compile(r"^https://([\w.-]+)(?:/.*)?$")
+# it answers over HTTPS. Only hiddify.com is accepted.
+SITE_URL = re.compile(r"^https://hiddify\.com(?:/.*)?$")
 
 OK, WARN, PROBLEM = "OK", "WARN", "PROBLEM"
 
@@ -117,8 +117,8 @@ def check(url: str) -> tuple[str, str]:
         return check_store(match.group(1))
     if match := GITHUB_URL.match(url):
         return check_github(match.group(1), match.group(2))
-    if match := SITE_URL.match(url):
-        return check_site(match.group(1))
+    if SITE_URL.match(url):
+        return check_site("hiddify.com")
     return PROBLEM, "an address this check does not know"
 
 

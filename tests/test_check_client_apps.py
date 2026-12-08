@@ -77,8 +77,8 @@ def healthy(source: Source) -> None:
                 "repo": {"archived": False},
                 "release": {"tag_name": "v1", "published_at": days_ago(30)},
             }
-        elif match := checker.SITE_URL.match(url):
-            source.sites[f"https://{match.group(1)}/"] = True
+        elif checker.SITE_URL.match(url):
+            source.sites["https://hiddify.com/"] = True
 
 
 def test_every_offered_app_is_known_to_the_checker() -> None:
