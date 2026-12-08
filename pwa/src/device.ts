@@ -37,7 +37,7 @@ const APPLE_NOTE =
   "ℹ️ Если Hiddify нет в вашем магазине приложений, установите его со страницы разработчика: hiddify.com. Если не получается, напишите в поддержку бота.";
 
 // Russian sites past the server. Hiddify applies the rule from the subscription
-// by itself. The words "обход", "VPN" and "proxy" stay out.
+// by itself, with no wording that suggests bypassing restrictions.
 export const DIRECT_INTRO =
   "Банки, Госуслуги, маркетплейсы и другие российские сайты будут открываться напрямую, через вашего обычного провайдера, а остальные — через сервер. Так российские сайты работают быстрее, а те, что не пускают зарубежные адреса, открываются как обычно. Шифрование сервиса на прямые соединения не действует.";
 
