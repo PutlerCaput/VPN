@@ -1,8 +1,9 @@
 """Static client instructions. Access credentials never appear in download URLs.
 
-Only Hiddify is offered: the client that matches the panel on the server, so
-the subscription carries the routing rules already (Russian sites directly,
-the rest through the server) and the steps are the same on every system.
+Android offers our own Cyberdefency app first, then Hiddify; every other system
+offers Hiddify. Hiddify matches the panel on the server, so the subscription
+carries the routing rules already (Russian sites directly, the rest through the
+server). Cyberdefency has the routing built in.
 """
 
 from __future__ import annotations
@@ -104,8 +105,34 @@ HIDDIFY_IOS = ClientApp(
     direct=AUTO_DIRECT_STEPS,
 )
 
+# Our own Android client, published on GitHub Releases. Russian sites go straight
+# through it by default: the routing is built into the app, not the subscription.
+CYBERDEFENCY_URL = "https://github.com/PutlerCaput/VPN/releases/latest"
+_CYBERDEFENCY_STEPS = (
+    "1. Установите Cyberdefency кнопкой ниже: возьмите APK для Android из "
+    "раздела Releases.\n"
+    "2. Скопируйте ссылку выше.\n"
+    "3. В приложении вставьте ссылку подписки и нажмите «Проверить и загрузить».\n"
+    "4. Нажмите «Подключиться» и разрешите системе создать защищённое соединение."
+)
+_CYBERDEFENCY_DIRECT = (
+    "1. Ничего настраивать не нужно: российские сайты и приложения открываются "
+    "напрямую сами.\n"
+    "2. Чтобы и российские сайты шли через сервер, отключите в приложении "
+    "разделение трафика по регионам.\n"
+    "3. Проверка: на yandex.ru/internet — ваш обычный адрес, на ifconfig.me — "
+    "адрес сервера."
+)
+CYBERDEFENCY = ClientApp(
+    "cyberdefency",
+    "Cyberdefency",
+    CYBERDEFENCY_URL,
+    _CYBERDEFENCY_STEPS,
+    direct=_CYBERDEFENCY_DIRECT,
+)
+
 GUIDES: dict[str, DeviceGuide] = {
-    "android": DeviceGuide("Android", (HIDDIFY,)),
+    "android": DeviceGuide("Android", (CYBERDEFENCY, HIDDIFY)),
     "ios": DeviceGuide("iPhone / iPad", (HIDDIFY_IOS,)),
     "windows": DeviceGuide("Windows", (HIDDIFY,)),
     "macos": DeviceGuide("macOS", (HIDDIFY,)),
@@ -154,31 +181,6 @@ HELP_TEXT = (
     "Для обращения укажите устройство, версию клиента, сеть и текст ошибки. "
     "Закройте на скриншоте ссылку подключения, QR-код и персональные данные. "
     "Пароли и платёжные ключи не присылайте."
-)
-
-AMNEZIA_APP_URL = "https://github.com/amnezia-vpn/amnezia-client/releases"
-
-# Shown only when the AmneziaWG server is connected (AWG_ENABLED). AmneziaWG is a
-# separate second protocol (offer 3.4.1), not one of the subscription apps above.
-AMNEZIA_GUIDE = ClientGuide(
-    "AmneziaWG (все системы)",
-    "AmneziaWG",
-    AMNEZIA_APP_URL,
-    "AmneziaWG — второй протокол с маскировкой трафика; у каждого устройства "
-    "свой ключ.\n\n"
-    "1. Установите приложение AmneziaWG: для Windows, macOS, Linux и Android — из "
-    "раздела Releases, для iPhone — из App Store. Клиент с открытым кодом. "
-    "Платную подписку разработчика без необходимости не покупайте.\n"
-    "2. Нажмите «Получить мою конфигурацию» ниже → «➕ Добавить устройство». "
-    "Бот пришлёт файл .conf и QR-код для этого устройства.\n"
-    "3. В приложении добавьте подключение из файла или отсканируйте QR-код "
-    "с другого экрана.\n"
-    "4. Подключитесь и проверьте обычный сайт.\n\n"
-    "Если уже пользуетесь AmneziaWG со своим сервером, новое подключение "
-    "добавится рядом, старое останется. Раздельное туннелирование (какие "
-    "сайты или приложения идут мимо защищённого соединения) настраивается в самом "
-    "приложении. Файл подходит и для приложений AmneziaWG и роутеров с поддержкой "
-    "AmneziaWG.",
 )
 
 # Only steps that exist in the systems/clients themselves; no invented menus.

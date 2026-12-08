@@ -193,5 +193,4 @@ async def cb_accept_offer(callback: CallbackQuery, services: Services) -> None:
             message,
             result.config_link,
             result.expires_at,
-            awg=services.awg is not None,
         )

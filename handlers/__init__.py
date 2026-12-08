@@ -6,7 +6,6 @@ from aiogram import F, Router
 
 from handlers import (
     admin,
-    amnezia,
     faq,
     legal,
     onboarding,
@@ -29,7 +28,6 @@ def build_root_router() -> Router:
     root.include_router(payments.router)
     root.include_router(profile.router)
     root.include_router(onboarding.router)
-    root.include_router(amnezia.router)
     root.include_router(referral.router)
     root.include_router(support.router)
     # Last on purpose: its catch-all fallback must see only what is left.

@@ -25,7 +25,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from services.connection_guide import AMNEZIA_GUIDE, GUIDES
+from services.connection_guide import GUIDES
 
 STOREFRONT = "ru"
 STALE_DAYS = 365
@@ -98,7 +98,6 @@ def offered_apps() -> dict[str, tuple[str, list[str]]]:
         for app in guide.apps:
             _, devices = found.setdefault(app.download_url, (app.name, []))
             devices.append(device)
-    found.setdefault(AMNEZIA_GUIDE.download_url, (AMNEZIA_GUIDE.client, ["amnezia"]))
     return found
 
 

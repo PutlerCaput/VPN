@@ -162,7 +162,6 @@ def test_the_device_menu_lists_five_devices_and_the_help_buttons() -> None:
         "setup:killswitch",
         "setup:help",
     ]
-    assert "setup:guide:amnezia" in [b.callback_data for b in buttons(setup_kb(True))]
     assert "Android" in SETUP_TEXT or "устройство" in SETUP_TEXT
 
 

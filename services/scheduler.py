@@ -15,7 +15,6 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from config import Settings, format_gb
 from db.database import UNPAID_ORDER_TTL_SECONDS, Database
-from services.awg import AwgService, combined_usage
 from services.health import ServiceHealth
 from services.hiddify import HiddifyClient
 from services.metrics import ACTIVE_USERS, JOB_FAILURES
@@ -241,7 +240,6 @@ class AnomalyMonitor:
         if limit <= 0:
             return
         window = max(0, lifetime - used)
-        used, limit = await combined_usage(self.db, telegram_id, used, lifetime, limit)
         exhausted = panel_user.get("status") == "limited" or used >= limit
         if exhausted:
             level = 100
@@ -371,7 +369,6 @@ class Jobs:
         *,
         stars: StarsPayments | None = None,
         health: ServiceHealth | None = None,
-        awg: AwgService | None = None,
         traffic: ServerTrafficWatch | None = None,
         refunds: RefundWatch | None = None,
     ) -> None:
@@ -384,7 +381,6 @@ class Jobs:
         self.payment_reconciler = payment_reconciler
         self.stars = stars
         self.health = health
-        self.awg = awg
         self.traffic = traffic
         self.refunds = refunds
 
@@ -446,10 +442,6 @@ class Jobs:
     async def stars_reconciliation(self) -> None:
         if self.stars is not None:
             await self.stars.reconcile()
-
-    async def awg_reconcile(self) -> None:
-        if self.awg is not None:
-            await self.awg.reconcile()
 
     async def health_check(self) -> None:
         if self.health is not None:
@@ -547,12 +539,6 @@ def build_scheduler(jobs: Jobs) -> AsyncIOScheduler:
         # Fresh orders are re-checked every 15 s (payment_reconciliation.py).
         IntervalTrigger(seconds=15, timezone=UTC),
         id="payment_reconciliation",
-        **defaults,
-    )
-    scheduler.add_job(
-        _guarded("awg_reconcile", jobs.awg_reconcile),
-        IntervalTrigger(minutes=3, timezone=UTC),
-        id="awg_reconcile",
         **defaults,
     )
     scheduler.add_job(

@@ -26,6 +26,7 @@ export const AUTO_DIRECT_APPS = ["hiddify"];
 
 export const APPS: Record<Platform, ClientApp[]> = {
   android: [
+    { key: "cyberdefency", name: "Cyberdefency", install: "https://github.com/PutlerCaput/VPN/releases/latest" },
     { key: "hiddify", name: "Hiddify", install: "https://github.com/hiddify/hiddify-app/releases" },
   ],
   ios: [
