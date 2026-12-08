@@ -129,7 +129,7 @@ async def test_a_qr_answer_that_is_not_an_https_link_is_never_shown(
 ) -> None:
     services, provider, _ = ready_qr
     provider.sbp_link = link
-    with pytest.raises(BillingError, match="^provider_error$"):
+    with pytest.raises(BillingError, match=r"^provider_error$"):
         await services.billing.create(910001, 1, "sbp")
     (order,) = await services.db.payment_history(910001)
     creation = await services.db.get_yookassa_creation(order["payment_id"])
@@ -144,7 +144,7 @@ async def test_completed_invoice_waits_for_verified_reconciliation(ready: Any) -
     provider.completed = True
     before = (await services.db.get_user(910001))["expires_at"]
     for _ in range(2):
-        with pytest.raises(BillingError, match="^payment_processing$"):
+        with pytest.raises(BillingError, match=r"^payment_processing$"):
             await services.billing.create(910001, 1, "sbp")
     history = await services.db.payment_history(910001)
     assert len(history) == 1
@@ -238,7 +238,7 @@ async def test_db_failure_after_remote_creation_reuses_same_request(
         raise OSError("simulated commit failure")
 
     monkeypatch.setattr(services.db, "complete_yookassa_creation", fail)
-    with pytest.raises(OSError, match="simulated commit failure"):
+    with pytest.raises(OSError, match=r"simulated commit failure"):
         await services.billing.create(910001, 1, "sbp")
     assert len(await services.db.payment_history(910001)) == 1
     monkeypatch.setattr(services.db, "complete_yookassa_creation", original)

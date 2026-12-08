@@ -118,7 +118,7 @@ def _gb_to_bytes(limit_gb: Any) -> int:
 
 def _package_days(expire: int, *, now: int | None = None) -> int:
     remaining = expire - (now if now is not None else int(time.time()))
-    return max(1, int(math.ceil(remaining / 86400)))
+    return max(1, math.ceil(remaining / 86400))
 
 
 def _expire_from(start_date: Any, package_days: Any) -> int | None:

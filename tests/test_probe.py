@@ -741,7 +741,7 @@ def test_loop_stop_with_nothing_running_is_harmless(phone: Phone) -> None:
     assert "no loop is running" in stopped.stdout
     # A pid file left behind by a loop that is long gone does not count, and does
     # not stop a new loop from starting.
-    gone = subprocess.Popen(["/bin/true"])  # noqa: S603
+    gone = subprocess.Popen(["/bin/true"])
     gone.wait()
     phone.home.mkdir(parents=True, exist_ok=True)
     (phone.home / "loop.pid").write_text(f"{gone.pid}\n")
@@ -760,7 +760,7 @@ def test_loop_stop_with_nothing_running_is_harmless(phone: Phone) -> None:
 
 def test_a_pid_file_never_makes_the_probe_kill_a_stranger(phone: Phone) -> None:
     # After a reboot the number in loop.pid can belong to any process.
-    stranger = subprocess.Popen(["/bin/sleep", "30"])  # noqa: S603
+    stranger = subprocess.Popen(["/bin/sleep", "30"])
     try:
         phone.home.mkdir(parents=True, exist_ok=True)
         (phone.home / "loop.pid").write_text(f"{stranger.pid}\n")
@@ -796,7 +796,7 @@ def test_a_loop_stops_at_once_even_in_the_middle_of_a_measurement(
             time.sleep(0.1)
         began = time.monotonic()
         stopped = phone.run("loop-stop")
-        out, err = loop.communicate(timeout=10)
+        _out, err = loop.communicate(timeout=10)
         assert time.monotonic() - began < 8
     finally:
         if loop.poll() is None:

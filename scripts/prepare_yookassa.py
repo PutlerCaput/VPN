@@ -143,7 +143,7 @@ def verify_credentials(shop_id: str, secret: str) -> dict[str, Any]:
     if not secret or len(secret) > 4096 or any(c in secret for c in "\r\n\x00"):
         raise CheckFailed("INVALID_KEY_FORMAT")
     credentials = base64.b64encode((shop_id + ":" + secret).encode()).decode()
-    request = urllib.request.Request(  # noqa: S310  # fixed HTTPS API
+    request = urllib.request.Request(  # fixed HTTPS API
         API,
         headers={
             "Authorization": "Basic " + credentials,

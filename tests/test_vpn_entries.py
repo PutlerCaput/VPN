@@ -56,7 +56,7 @@ def test_removing_keeps_at_least_one_address() -> None:
     added = entries.with_added(HOSTS, TAG, "198.51.100.172", 2096)
     back = entries.without(added, TAG, "198.51.100.172", 2096)
     assert back == HOSTS
-    with pytest.raises(ValueError, match="last address"):
+    with pytest.raises(ValueError, match=r"last address"):
         entries.without(HOSTS, TAG, "198.51.100.65", 443)
 
 
@@ -64,7 +64,7 @@ def test_removing_keeps_at_least_one_address() -> None:
     "value", ["198.51.100.172", "198.51.100.172:0", "x:443", "a b:1", "1.2.3.4:70000"]
 )
 def test_bad_targets_are_refused(value: str) -> None:
-    with pytest.raises(ValueError, match="expected ADDRESS:PORT|not an IP"):
+    with pytest.raises(ValueError, match=r"expected ADDRESS:PORT|not an IP"):
         entries.parse_target(value)
 
 
@@ -96,7 +96,7 @@ def test_the_panels_default_address_can_be_dropped() -> None:
         {"address": "198.51.100.7", "port": 2083, "sni": ""}
     ]
     only_default = {"X": [{"address": "{SERVER_IP}", "port": None}]}
-    with pytest.raises(ValueError, match="last address"):
+    with pytest.raises(ValueError, match=r"last address"):
         entries.without(only_default, "X", "{SERVER_IP}", 0)
 
 
@@ -104,7 +104,7 @@ def test_the_fingerprint_goes_on_every_address() -> None:
     result = entries.with_fingerprint(HOSTS, "chrome")
     assert {e["fingerprint"] for tag in result.values() for e in tag} == {"chrome"}
     assert "fingerprint" not in HOSTS["Shadowsocks TCP"][0]  # input untouched
-    with pytest.raises(ValueError, match="fingerprint is one of"):
+    with pytest.raises(ValueError, match=r"fingerprint is one of"):
         entries.with_fingerprint(HOSTS, "netscape")
     assert "fingerprint=chrome" in "\n".join(entries.describe(HOSTS))
 
@@ -131,7 +131,7 @@ def test_a_fragmented_copy_sits_next_to_the_plain_address() -> None:
         == added
     )
     assert entries.without_fragment_copy(added, "198.51.100.65", 443) == HOSTS
-    with pytest.raises(ValueError, match="fragment setting"):
+    with pytest.raises(ValueError, match=r"fragment setting"):
         entries.with_fragment_copy(HOSTS, "198.51.100.65", 443, "lots")
-    with pytest.raises(ValueError, match="no plain address"):
+    with pytest.raises(ValueError, match=r"no plain address"):
         entries.with_fragment_copy(HOSTS, "203.0.113.9", 443, "100-200,10-20,tlshello")

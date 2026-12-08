@@ -49,7 +49,7 @@ def _decode(raw: str) -> str:
 
 def _folder(imap: imaplib.IMAP4_SSL, flag: str) -> str:
     """Find a special folder by IMAP flag (\\All, \\Trash) — names are localised."""
-    status, data = imap.list()
+    _status, data = imap.list()
     for entry in data or []:
         if isinstance(entry, tuple):
             entry = entry[0]

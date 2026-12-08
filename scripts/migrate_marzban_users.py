@@ -84,12 +84,17 @@ def write_private_json(path: str, data: object) -> None:
 
 
 async def import_into_hiddify(map_path: str, apply: bool) -> int:
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    source_root = await asyncio.to_thread(
+        lambda: str(Path(__file__).resolve().parent.parent)
+    )
+    sys.path.insert(0, source_root)
     from config import DEFAULT_TIER, TIERS, get_settings
     from main import open_database
     from services.hiddify import HiddifyClient
 
-    records = json.loads(Path(map_path).read_text(encoding="utf-8"))
+    records = json.loads(
+        await asyncio.to_thread(Path(map_path).read_text, encoding="utf-8")
+    )
     settings = get_settings()
     db = await open_database(settings)
     hiddify = HiddifyClient(

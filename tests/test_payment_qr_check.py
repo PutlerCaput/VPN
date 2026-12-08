@@ -164,7 +164,7 @@ async def test_nothing_is_sent_without_keys_or_with_fiscal_receipts(
 def test_the_check_works_piped_into_the_container() -> None:
     """update_bot.sh runs it as `python3 - < payment_qr_check.py`."""
     with SCRIPT.open() as script:
-        result = subprocess.run(  # noqa: S603
+        result = subprocess.run(
             [sys.executable, "-"],
             stdin=script,
             cwd=ROOT,

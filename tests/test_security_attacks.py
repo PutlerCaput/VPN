@@ -48,7 +48,7 @@ async def live(services: Any):
 
 
 async def test_jwt_none_algorithm_is_rejected(live: Any) -> None:
-    services, client = live
+    _services, client = live
     # Forge an unsigned token claiming to be user 999.
     header = {"alg": "none", "typ": "JWT"}
     claims = {
@@ -71,7 +71,7 @@ async def test_jwt_none_algorithm_is_rejected(live: Any) -> None:
 
 
 async def test_jwt_signed_with_wrong_secret_is_rejected(live: Any) -> None:
-    services, client = live
+    _services, client = live
     claims = {
         "sub": "999",
         "iat": int(time.time()),
@@ -135,7 +135,7 @@ async def test_initdata_tampered_user_is_rejected(live: Any) -> None:
 
 
 async def test_initdata_with_foreign_hmac_is_rejected(live: Any) -> None:
-    services, client = live
+    _services, client = live
     # Attacker signs initData with their own "bot token".
     evil = make_init_data("evil-bot-token-evil-bot-token-123", 333)
     r = await client.post(f"{API}/auth/telegram", json={"initData": evil})
@@ -143,7 +143,7 @@ async def test_initdata_with_foreign_hmac_is_rejected(live: Any) -> None:
 
 
 async def test_login_widget_forgery_is_rejected(live: Any) -> None:
-    services, client = live
+    _services, client = live
     # No initData -> login-widget path. Attacker supplies fields + a guessed hash.
     r = await client.post(
         f"{API}/auth/telegram",
@@ -176,7 +176,7 @@ async def test_no_endpoint_takes_a_foreign_id(live: Any) -> None:
 
 
 async def test_cryptopay_webhook_without_signature_is_rejected(live: Any) -> None:
-    services, client = live
+    _services, client = live
     body = json.dumps({"update_type": "invoice_paid", "payload": {"invoice_id": 1}})
     # The webhook route is at /cryptopay/webhook, not under /api/v1.
     r = await client.post("/cryptopay/webhook", data=body)
@@ -184,7 +184,7 @@ async def test_cryptopay_webhook_without_signature_is_rejected(live: Any) -> Non
 
 
 async def test_cryptopay_webhook_wrong_signature_is_rejected(live: Any) -> None:
-    services, client = live
+    _services, client = live
     body = b'{"update_type":"invoice_paid","payload":{"invoice_id":1}}'
     sig = hmac.new(b"wrong-key", body, hashlib.sha256).hexdigest()
     r = await client.post(
@@ -214,7 +214,7 @@ async def test_payment_months_out_of_range_is_refused(live: Any) -> None:
 
 
 async def test_unauth_protected_path_is_401(live: Any) -> None:
-    services, client = live
+    _services, client = live
     for path in ("/me", "/config", "/payments/history", "/servers"):
         r = await client.get(f"{API}{path}")
         assert r.status == 401, f"{path} reachable without a token ({r.status})"

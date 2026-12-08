@@ -63,7 +63,7 @@ def test_checksum_failure_preserves_last_snapshot(
         "download",
         lambda url, limit: b"0" * 64 if url.endswith("sha256sum") else b"corrupt",
     )
-    with pytest.raises(ValueError, match="SHA256 mismatch"):
+    with pytest.raises(ValueError, match=r"SHA256 mismatch"):
         registry.stage(tmp_path, "a" * 40)
     assert manifest.read_bytes() == b"previous-verified-snapshot"
     assert list(tmp_path.glob("*.dat")) == []
@@ -71,7 +71,7 @@ def test_checksum_failure_preserves_last_snapshot(
 
 def test_corrupt_data_and_untrusted_commit_are_rejected(tmp_path: Path) -> None:
     for data in (b"\x0a\x80", b"\x0a\xff\xff\xff\xff\x7f", b"\x00", b""):
-        with pytest.raises(ValueError, match="Truncated|Invalid|Missing|Unexpected"):
+        with pytest.raises(ValueError, match=r"Truncated|Invalid|Missing|Unexpected"):
             registry.catalog(data)
-    with pytest.raises(ValueError, match="immutable"):
+    with pytest.raises(ValueError, match=r"immutable"):
         registry.stage(tmp_path, "../../untrusted")
