@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS users (
     expires_at INTEGER,
     node_username TEXT UNIQUE,
     referred_by INTEGER,
+    utm_source TEXT,
     config_link TEXT,
     trial_used INTEGER NOT NULL DEFAULT 0,
     expiry_reminded_for INTEGER,
@@ -345,6 +346,7 @@ MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("payments", "subscription_id", "TEXT"),
     # 'telegram' = ruble invoice paid inside Telegram (YooKassa provider token).
     ("payments", "channel", "TEXT"),
+    ("users", "utm_source", "TEXT"),
 )
 HEX_KEY_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 # The term in legal/privacy.md, section 7 (a test keeps the two in step).
@@ -676,14 +678,23 @@ class Database:
         telegram_id: int,
         username: str | None,
         referred_by: int | None,
+        utm_source: str | None = None,
     ) -> bool:
         rowcount = await self._execute(
             "INSERT OR IGNORE INTO users "
-            "(telegram_id, username, status, referred_by, created_at) "
-            "VALUES (?, ?, 'pending', ?, ?)",
-            (telegram_id, username, referred_by, now()),
+            "(telegram_id, username, status, referred_by, utm_source, created_at) "
+            "VALUES (?, ?, 'pending', ?, ?, ?)",
+            (telegram_id, username, referred_by, utm_source, now()),
         )
         return rowcount == 1
+
+    async def set_utm_source(self, telegram_id: int, source: str) -> None:
+        """Record the acquisition channel once; later visits keep the first one."""
+        await self._execute(
+            "UPDATE users SET utm_source = ? "
+            "WHERE telegram_id = ? AND utm_source IS NULL",
+            (source, telegram_id),
+        )
 
     # ------------------------------------------------------ login by email
     async def put_email_code(

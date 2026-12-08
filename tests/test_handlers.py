@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 from aiogram.types import CallbackQuery, Chat, Message, User
 
 from handlers.payments import is_usdt_payment_request
-from handlers.start import parse_start_arg, welcome_message
+from handlers.start import parse_start_arg, parse_utm, welcome_message
 from middlewares.banned import BannedMiddleware, is_allowed_for_banned
 from middlewares.throttling import ThrottlingMiddleware
 from services.security import SlidingWindowLimiter
@@ -124,6 +124,21 @@ def test_parse_start_arg() -> None:
     assert parse_start_arg("pay_gold_12", 1) == (None, None, 12, True)
     assert parse_start_arg("x" * 10, 1) == (None, None, None, False)
     assert parse_start_arg("9" * 25, 1) == (None, None, None, False)
+
+
+def test_parse_utm_accepts_only_a_safe_channel_name() -> None:
+    assert parse_utm("ads_travel") == "travel"
+    assert parse_utm("ads_bank") == "bank"
+    assert parse_utm("ads_freelance") == "freelance"
+    assert parse_utm("ads_relocate_2") == "relocate_2"
+    assert parse_utm("ads") is None
+    assert parse_utm("ads_") is None
+    assert parse_utm(None) is None
+    assert parse_utm("555") is None  # a referral id, not a channel
+    assert parse_utm("pay_3") is None  # a payment deep link, not a channel
+    assert parse_utm("ads_" + "x" * 50) is None  # too long
+    assert parse_utm("ads_bad channel") is None  # a space is not allowed
+    assert parse_utm("ads_Upper") is None  # lowercase only
 
 
 def test_welcome_message_escapes_telegram_html() -> None:

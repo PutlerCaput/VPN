@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from aiogram import F, Router
@@ -82,6 +83,18 @@ def parse_start_arg(
     return None, None, None, False
 
 
+def parse_utm(arg: str | None) -> str | None:
+    """The acquisition channel from an `ads_<channel>` deep link, or None."""
+    if not arg:
+        return None
+    if not arg.startswith("ads_"):
+        return None
+    channel = arg[4:]
+    if not channel or len(channel) > 40 or not re.fullmatch(r"[a-z0-9_-]+", channel):
+        return None
+    return channel
+
+
 @router.message(CommandStart())
 async def cmd_start(
     message: Message,
@@ -98,15 +111,18 @@ async def cmd_start(
     )
     if not services.settings.referral_acquisition_enabled:
         referrer_id = None
+    utm_source = parse_utm(command.args)
     username = sanitize_username(tg.username)
 
     if db_user is None:
         if referrer_id is not None and await db.get_user(referrer_id) is None:
             referrer_id = None
-        await db.create_user(tg.id, username, referrer_id)
+        await db.create_user(tg.id, username, referrer_id, utm_source)
         db_user = await db.get_user(tg.id)
     else:
         await db.update_profile(tg.id, username, tg.first_name)
+        if utm_source is not None:
+            await db.set_utm_source(tg.id, utm_source)
     if db_user is None:
         return
 
