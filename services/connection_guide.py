@@ -30,6 +30,7 @@ DIRECT_CHECK = (
     "а на ifconfig.me — адрес сервера."
 )
 # Hiddify applies the Russian-sites rule from the subscription by itself.
+AUTO_DIRECT_APPS = frozenset({"hiddify"})
 AUTO_DIRECT_NOTE = (
     "🇷🇺 Российские сайты Hiddify открывает напрямую сам: правила приходят "
     "вместе с подпиской, настраивать ничего не нужно."

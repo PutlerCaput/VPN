@@ -112,7 +112,7 @@ async def test_health_lists_core_and_enabled_nodes(hiddify: Any) -> None:
     assert "🟢 🇩🇪 Германия — запущен по данным панели" in text
     assert "🔴 🇳🇱 Нидерланды — сбой по данным панели" in text
     assert "Резерв" not in text
-    assert "не проверка VPN-подключения из РФ" in text
+    assert "не проверка защищённого соединения из РФ" in text
 
 
 async def test_alert_after_two_failures_and_recovery_once(hiddify: Any) -> None:
@@ -201,7 +201,7 @@ async def test_kill_switch_guide_is_offered(services: Any) -> None:
     callback.answer = AsyncMock()
     await setup_action(callback, AsyncMock(), services)
     assert message.answer.await_args.args[0] == KILL_SWITCH_TEXT
-    assert "Блокировать подключения без VPN" in KILL_SWITCH_TEXT
+    assert "Блокировать подключения без защиты" in KILL_SWITCH_TEXT
 
 
 async def test_forbidden_node_list_is_not_reported_as_an_outage(hiddify: Any) -> None:

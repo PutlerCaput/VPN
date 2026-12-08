@@ -104,9 +104,7 @@ def offered_apps() -> dict[str, tuple[str, list[str]]]:
 
 def check_site(host: str) -> tuple[str, str]:
     url = f"https://{host}/"
-    request = urllib.request.Request(  # noqa: S310
-        url, headers={"User-Agent": "client-app-check"}
-    )
+    request = urllib.request.Request(url, headers={"User-Agent": "client-app-check"})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
             return OK, "the developer's site answers" if response.status < 400 else WARN
