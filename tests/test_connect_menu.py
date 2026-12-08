@@ -35,6 +35,7 @@ from keyboards.onboarding import (
 from services.connection_guide import (
     AUTO_DIRECT_NOTE,
     AUTO_DIRECT_STEPS,
+    CYBERDEFENCY,
     DIRECT_CHECK,
     DIRECT_INTRO,
     GUIDES,
@@ -85,9 +86,9 @@ async def active_owner(services: Any, link: str | None = SUBSCRIPTION) -> None:
 
 
 # ---------------------------------------------------------------- the data
-def test_each_device_offers_hiddify() -> None:
+def test_each_device_offers_the_apps() -> None:
     assert {d: [a.name for a in g.apps] for d, g in GUIDES.items()} == {
-        "android": ["Hiddify"],
+        "android": ["Cyberdefency", "Hiddify"],
         "ios": ["Hiddify"],
         "windows": ["Hiddify"],
         "macos": ["Hiddify"],
@@ -126,6 +127,7 @@ def test_install_buttons_go_to_the_developers_own_pages() -> None:
 
 
 def test_find_app_rejects_stale_buttons() -> None:
+    assert find_app("android", "cyberdefency")[1] is CYBERDEFENCY
     found = find_app("android", "hiddify")
     assert found is not None
     assert found[1] is HIDDIFY
@@ -238,14 +240,30 @@ async def test_choosing_a_device_with_one_app_goes_straight_to_its_guide(
 ) -> None:
     await active_owner(services)
     message = message_for(OWNER)
+    callback = callback_for("setup:guide:windows", message)
+    await setup_action(callback, AsyncMock(), services)
+    text = message.answer.call_args.args[0]
+    markup = message.answer.call_args.kwargs["reply_markup"]
+    assert "<b>Windows · Hiddify</b>" in text
+    assert SUBSCRIPTION in text  # the link comes with the app
+    assert "setup:app:windows:hiddify" not in [b.callback_data for b in buttons(markup)]
+    services.provisioning.fresh_config.assert_awaited_once_with(OWNER)
+
+
+async def test_choosing_android_asks_which_app(services: Any) -> None:
+    await active_owner(services)
+    message = message_for(OWNER)
     callback = callback_for("setup:guide:android", message)
     await setup_action(callback, AsyncMock(), services)
     text = message.answer.call_args.args[0]
     markup = message.answer.call_args.kwargs["reply_markup"]
-    assert "<b>Android · Hiddify</b>" in text
-    assert SUBSCRIPTION in text  # the link comes with the app
-    assert "setup:app:android:hiddify" not in [b.callback_data for b in buttons(markup)]
-    services.provisioning.fresh_config.assert_awaited_once_with(OWNER)
+    assert "<b>Android</b>" in text
+    assert SUBSCRIPTION not in text  # the link comes with the chosen app
+    assert [b.callback_data for b in buttons(markup)][:2] == [
+        "setup:app:android:cyberdefency",
+        "setup:app:android:hiddify",
+    ]
+    services.provisioning.fresh_config.assert_not_awaited()
 
 
 async def test_choosing_an_app_sends_the_link_the_steps_and_the_buttons(

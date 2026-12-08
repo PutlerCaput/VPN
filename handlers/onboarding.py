@@ -13,7 +13,6 @@ from keyboards.onboarding import (
     client_apps_kb,
     client_guide_kb,
     direct_kb,
-    guide_kb,
     help_kb,
     setup_kb,
 )

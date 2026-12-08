@@ -31,7 +31,9 @@ STOREFRONT = "ru"
 STALE_DAYS = 365
 TIMEOUT = 20
 STORE_URL = re.compile(r"^https://apps\.apple\.com/app/id(\d+)$")
-GITHUB_URL = re.compile(r"^https://github\.com/([\w.-]+)/([\w.-]+)/releases$")
+GITHUB_URL = re.compile(
+    r"^https://github\.com/([\w.-]+)/([\w.-]+)/releases(?:/latest)?$"
+)
 # The developer's own site (no App Store / GitHub release to query): checked that
 # it answers over HTTPS. Only hiddify.com is accepted.
 SITE_URL = re.compile(r"^https://hiddify\.com(?:/.*)?$")
