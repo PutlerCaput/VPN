@@ -32,6 +32,9 @@ STALE_DAYS = 365
 TIMEOUT = 20
 STORE_URL = re.compile(r"^https://apps\.apple\.com/app/id(\d+)$")
 GITHUB_URL = re.compile(r"^https://github\.com/([\w.-]+)/([\w.-]+)/releases$")
+# The developer's own site (no App Store / GitHub release to query): checked that
+# it answers over HTTPS.
+SITE_URL = re.compile(r"^https://([\w.-]+)(?:/.*)?$")
 
 OK, WARN, PROBLEM = "OK", "WARN", "PROBLEM"
 
@@ -99,11 +102,25 @@ def offered_apps() -> dict[str, tuple[str, list[str]]]:
     return found
 
 
+def check_site(host: str) -> tuple[str, str]:
+    url = f"https://{host}/"
+    request = urllib.request.Request(  # noqa: S310
+        url, headers={"User-Agent": "client-app-check"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
+            return OK, "the developer's site answers" if response.status < 400 else WARN
+    except OSError as exc:
+        return WARN, f"could not ask the site ({type(exc).__name__})"
+
+
 def check(url: str) -> tuple[str, str]:
     if match := STORE_URL.match(url):
         return check_store(match.group(1))
     if match := GITHUB_URL.match(url):
         return check_github(match.group(1), match.group(2))
+    if match := SITE_URL.match(url):
+        return check_site(match.group(1))
     return PROBLEM, "an address this check does not know"
 
 
