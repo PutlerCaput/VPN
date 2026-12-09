@@ -32,6 +32,9 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: npm run build
+        env:
+          # Cookie-free web analytics token (Cloudflare Web Analytics).
+          PUBLIC_CF_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist

@@ -10,8 +10,9 @@ const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL("/og-image.png", Astro.site).href;
 const isHome = Astro.url.pathname === "/";
-// Cookie-free web analytics (Cloudflare Web Analytics).
-const cfToken = "4e1c272bbe594811831d8680b2aad825";
+// Cookie-free web analytics (Cloudflare Web Analytics). The token is public in
+// the page but kept out of git: it is injected by CI via PUBLIC_CF_TOKEN.
+const cfToken = import.meta.env.PUBLIC_CF_TOKEN as string | undefined;
 const nav = [
   ["Как настроить", "/docs/setup/"],
   ["Устройства", "/guides/devices/"],
@@ -41,11 +42,15 @@ const nav = [
     <meta name="robots" content="index,follow" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <script
-      type="module"
-      src="https://static.cloudflareinsights.com/beacon.min.js"
-      data-cf-beacon={JSON.stringify({ token: cfToken })}
-    ></script>
+    {
+      cfToken && (
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: cfToken })}
+        ></script>
+      )
+    }
   </head>
   <body>
     <header class="site-header">
