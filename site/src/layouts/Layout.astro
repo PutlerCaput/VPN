@@ -10,8 +10,8 @@ const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL("/og-image.png", Astro.site).href;
 const isHome = Astro.url.pathname === "/";
-// Cookie-free web analytics (Cloudflare Web Analytics). Optional: set the
-// token in a `.env` file as PUBLIC_CF_TOKEN, then rebuild.
+// Cookie-free web analytics (Cloudflare Web Analytics). The token is public in
+// the page but kept out of git: it is injected by CI via PUBLIC_CF_TOKEN.
 const cfToken = import.meta.env.PUBLIC_CF_TOKEN as string | undefined;
 const nav = [
   ["Как настроить", "/docs/setup/"],
@@ -45,7 +45,7 @@ const nav = [
     {
       cfToken && (
         <script
-          defer
+          type="module"
           src="https://static.cloudflareinsights.com/beacon.min.js"
           data-cf-beacon={JSON.stringify({ token: cfToken })}
         ></script>
