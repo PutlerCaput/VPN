@@ -8,6 +8,7 @@ interface Props {
 
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL("/og-image.png", Astro.site).href;
 const isHome = Astro.url.pathname === "/";
 const nav = [
   ["Как настроить", "/docs/setup/"],
@@ -29,8 +30,14 @@ const nav = [
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
     <meta name="theme-color" content="#0f172a" />
     <meta name="robots" content="index,follow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
   </head>
   <body>
@@ -71,6 +78,7 @@ const nav = [
           <p>Справочный ресурс о защите соединения в публичных сетях.</p>
         </div>
         <nav class="nav" aria-label="Служебная навигация">
+          <a href="/servers/">Серверы</a>
           <a href="/legal/terms/">Условия</a>
           <a href="/legal/privacy/">Обработка данных</a>
           <a href="/status/">Статус</a>

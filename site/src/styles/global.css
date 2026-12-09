@@ -25,6 +25,74 @@
   box-sizing: border-box;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1220;
+    --surface: #111a2c;
+    --ink: #e5eaf3;
+    --ink-soft: #c3cbd9;
+    --muted: #8b98ad;
+    --accent: #3b82f6;
+    --accent-strong: #60a5fa;
+    --accent-soft: #1e3a5f;
+    --border: #22304a;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+  }
+
+  .site-header {
+    background: rgba(17, 26, 44, 0.82);
+    border-color: var(--border);
+  }
+
+  .brand,
+  .brand:hover {
+    color: var(--ink);
+  }
+
+  .nav a:hover {
+    background: #1e3050;
+    color: var(--ink);
+  }
+
+  .card {
+    background: var(--surface);
+  }
+
+  .card:hover {
+    border-color: #2c3f63;
+  }
+
+  thead th {
+    background: #16223a;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #0f1830;
+  }
+
+  .note {
+    background: #14233f;
+  }
+
+  code {
+    background: #1a2740;
+    border-color: var(--border);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: #93c5fd;
+    border-color: #3b82f6;
+  }
+
+  .btn-outline:hover {
+    background: #1e3a5f;
+    color: #bfdbfe;
+  }
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
