@@ -10,9 +10,8 @@ const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL("/og-image.png", Astro.site).href;
 const isHome = Astro.url.pathname === "/";
-// Cookie-free web analytics (Cloudflare Web Analytics). Optional: set the
-// token in a `.env` file as PUBLIC_CF_TOKEN, then rebuild.
-const cfToken = import.meta.env.PUBLIC_CF_TOKEN as string | undefined;
+// Cookie-free web analytics (Cloudflare Web Analytics).
+const cfToken = "4e1c272bbe594811831d8680b2aad825";
 const nav = [
   ["Как настроить", "/docs/setup/"],
   ["Устройства", "/guides/devices/"],
@@ -42,15 +41,11 @@ const nav = [
     <meta name="robots" content="index,follow" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    {
-      cfToken && (
-        <script
-          type="module"
-          src="https://static.cloudflareinsights.com/beacon.min.js"
-          data-cf-beacon={JSON.stringify({ token: cfToken })}
-        ></script>
-      )
-    }
+    <script
+      type="module"
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon={JSON.stringify({ token: cfToken })}
+    ></script>
   </head>
   <body>
     <header class="site-header">
