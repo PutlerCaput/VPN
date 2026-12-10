@@ -12,9 +12,9 @@
 /og-image.png
   Cache-Control: public, max-age=86400
 
-# HTML and the rest: revalidate on every request.
+# Security headers for every response. Cache-Control is intentionally left to
+# the defaults (HTML revalidates) so it never stacks with the rules above.
 /*
-  Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
