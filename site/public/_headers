@@ -1,4 +1,4 @@
-# Static assets from the Astro build: immutable, long-lived.
+﻿# Static assets from the Astro build: immutable, long-lived.
 # (preview-deploy check touches this file so the PR preview runs)
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
@@ -13,6 +13,7 @@
 /og-image.png
   Cache-Control: public, max-age=86400
 
+# Verification run of the CI pipeline
 # Security headers for every response. Cache-Control is intentionally left to
 # the defaults (HTML revalidates) so it never stacks with the rules above.
 /*
