@@ -48,7 +48,13 @@ jobs:
           EOF
       - name: Deploy preview
         working-directory: site
-        run: npx --yes wrangler@4 deploy --config wrangler.preview.toml
+        run: |
+          for attempt in 1 2 3; do
+            npx --yes wrangler@4 deploy --config wrangler.preview.toml && exit 0
+            echo "preview deploy attempt $attempt failed; retrying in 10s"
+            sleep 10
+          done
+          exit 1
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
