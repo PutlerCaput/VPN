@@ -1,5 +1,10 @@
 name = "cyberdefency"
 compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+# Attach the custom domain to this Worker on the next deploy.
+routes = [{ pattern = "cyberdefency.com", custom_domain = true }]
 
 # Cloudflare Workers static assets: the Astro build writes to ./dist.
 # Used when the site is deployed from Git with the deploy command
