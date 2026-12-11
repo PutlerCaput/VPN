@@ -28,7 +28,7 @@ jobs:
 
   build:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,14 +45,14 @@ jobs:
       - name: Cargo test
         run: cargo test --locked
         working-directory: client/src-tauri
-      - name: Install tauri-cli
+      - name: Build NSIS installer (tauri-action)
         if: github.event_name != 'pull_request'
-        run: cargo install tauri-cli --version "^2" --locked --no-default-features
-      - name: Build NSIS installer
-        if: github.event_name != 'pull_request'
-        shell: pwsh
-        run: cargo tauri build --bundles nsis
-        working-directory: client/src-tauri
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: client/src-tauri
+          args: --bundles nsis
       - name: Upload installer
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
