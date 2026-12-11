@@ -261,6 +261,118 @@ pub fn check_ip() -> Result<String, String> {
     Ok(body.trim().to_string())
 }
 
+const UPDATE_ENDPOINT: &str = "https://cyberdefency.com/releases/latest.json";
+
+/// Compare two dotted version strings ("0.2.0" vs "0.3.1"); > 0 when `right` is
+/// newer than `left`. Non-numeric segments compare as 0.
+fn version_cmp(left: &str, right: &str) -> std::cmp::Ordering {
+    let parts = |v: &str| -> Vec<u64> {
+        v.split('.')
+            .map(|p| p.parse::<u64>().unwrap_or(0))
+            .collect()
+    };
+    let a = parts(left);
+    let b = parts(right);
+    let len = a.len().max(b.len());
+    for index in 0..len {
+        let av = a.get(index).copied().unwrap_or(0);
+        let bv = b.get(index).copied().unwrap_or(0);
+        if av != bv {
+            return av.cmp(&bv);
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+/// The release manifest published at the update endpoint.
+#[derive(serde::Serialize)]
+pub struct UpdateInfo {
+    pub available: bool,
+    pub version: String,
+    pub notes: String,
+    pub url: String,
+}
+
+/// Fetch the update manifest and compare it with the running version.
+#[tauri::command]
+pub fn check_update() -> Result<UpdateInfo, String> {
+    let current = env!("CARGO_PKG_VERSION").to_string();
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(10))
+        .build();
+    let text = agent
+        .get(UPDATE_ENDPOINT)
+        .call()
+        .map_err(|error| format!("не удалось проверить обновления: {error}"))?
+        .into_string()
+        .map_err(|error| error.to_string())?;
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|error| error.to_string())?;
+    let version = value
+        .get("version")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let url = value
+        .get("url")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let notes = value
+        .get("notes")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    Ok(UpdateInfo {
+        available: version_cmp(&current, &version).is_lt(),
+        version,
+        notes,
+        url,
+    })
+}
+
+/// Download the installer into the temp directory; `install_update` runs it.
+#[tauri::command]
+pub fn download_update(url: String) -> Result<(), String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(300))
+        .build();
+    let response = agent
+        .get(&url)
+        .call()
+        .map_err(|error| format!("скачивание не удалось: {error}"))?;
+    let mut reader = response.into_reader();
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut reader, &mut bytes).map_err(|error| error.to_string())?;
+    let path = std::env::temp_dir().join("cyberdefency-setup.exe");
+    std::fs::write(&path, bytes).map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+/// Launch the downloaded installer silently and exit the app.
+#[tauri::command]
+pub fn install_update(state: State<AppState>) -> Result<(), String> {
+    let path = std::env::temp_dir().join("cyberdefency-setup.exe");
+    if !path.exists() {
+        return Err("установщик ещё не скачан".to_string());
+    }
+    Command::new(&path)
+        .arg("/S")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("не удалось запустить установщик: {error}"))?;
+    state.handle.exit(0);
+    Ok(())
+}
+
+/// The version compiled into the binary.
+#[tauri::command]
+pub fn app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
 pub fn app_handle(handle: &AppHandle) -> AppHandle {
     handle.clone()
 }

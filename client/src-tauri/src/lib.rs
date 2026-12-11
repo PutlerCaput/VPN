@@ -49,7 +49,11 @@ pub fn run() {
             commands::set_kill_switch,
             commands::set_autostart,
             commands::autostart_status,
-            commands::check_ip
+            commands::check_ip,
+            commands::check_update,
+            commands::download_update,
+            commands::install_update,
+            commands::app_version
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

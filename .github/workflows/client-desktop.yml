@@ -53,6 +53,18 @@ jobs:
         with:
           projectPath: client/src-tauri
           args: --bundles nsis
+      - name: Sign binaries
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $installer = Get-ChildItem client/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
+          $app = Get-ChildItem client/src-tauri/target/release/vpn-client.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          $files = @($installer.FullName)
+          if ($app) { $files += $app.FullName }
+          ./client/scripts/sign.ps1 $files
       - name: Upload installer
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
