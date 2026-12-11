@@ -45,6 +45,9 @@ jobs:
       - name: Cargo test
         run: cargo test --locked
         working-directory: client/src-tauri
+      - name: Install tauri-cli
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: cargo install tauri-cli --version "^2" --locked --no-default-features
       - name: Build NSIS installer
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
