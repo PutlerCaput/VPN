@@ -113,6 +113,26 @@
         overflow: auto;
         margin: 0;
       }
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .modal[hidden] { display: none; }
+      .modal-box {
+        width: min(360px, 90vw);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+        display: grid;
+        gap: 8px;
+      }
+      .modal-box h2 { margin: 0; font-size: 17px; }
+      .modal-box .meta { color: var(--muted); font-size: 13px; }
     </style>
   </head>
   <body>
@@ -149,8 +169,18 @@
       <div class="row">
         <button id="next" class="secondary" disabled>Следующий транспорт</button>
         <button id="checkip" class="secondary" disabled>Проверить IP</button>
+        <button id="update" class="secondary">Обновления</button>
+        <button id="about" class="secondary">О программе</button>
       </div>
       <pre id="log"></pre>
+      <div id="about-modal" class="modal" hidden>
+        <div class="modal-box">
+          <h2>Cyberdefency</h2>
+          <p>Версия <b id="about-version">…</b></p>
+          <p class="meta">Защищённое подключение в публичных сетях.<br />Российские сайты — напрямую.</p>
+          <button id="about-close" class="secondary">Закрыть</button>
+        </div>
+      </div>
     </main>
 
     <script type="module">
@@ -413,6 +443,38 @@
 
       next.addEventListener("click", failover);
       $("checkip").addEventListener("click", refreshIp);
+
+      $("about").addEventListener("click", async () => {
+        if (invoke) {
+          try { $("about-version").textContent = await invoke("app_version"); } catch { /* ignore */ }
+        } else {
+          $("about-version").textContent = "web";
+        }
+        $("about-modal").hidden = false;
+      });
+      $("about-close").addEventListener("click", () => {
+        $("about-modal").hidden = true;
+      });
+
+      $("update").addEventListener("click", async () => {
+        if (!invoke) return setStatus("Обновления доступны только в приложении.");
+        setStatus("Проверка обновлений…");
+        try {
+          const info = await invoke("check_update");
+          if (!info.available) {
+            setStatus("Установлена актуальная версия.", "ok");
+            return;
+          }
+          const ok = confirm(`Доступна версия ${info.version}. Установить сейчас?`);
+          if (!ok) return setStatus(`Доступна версия ${info.version}.`, "ok");
+          setStatus(`Скачивание версии ${info.version}…`);
+          await invoke("download_update", { url: info.url });
+          setStatus("Установка обновления…");
+          await invoke("install_update");
+        } catch (e) {
+          setStatus("Обновление: " + e, "err");
+        }
+      });
 
       for (const id of ["geosplit", "killswitch", "autostart", "autorefresh"]) {
         $(id).addEventListener("change", async () => {
