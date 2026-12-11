@@ -136,3 +136,13 @@ test("ech option enables encrypted client hello", () => {
   const plain = buildSingboxClientConfig(TROJAN_WS);
   assert.equal(plain.outbounds[0].tls.ech, undefined);
 });
+
+test("tun inbound is added by default and can be disabled", () => {
+  const withTun = buildSingboxClientConfig(VLESS);
+  const tun = withTun.inbounds.find((inbound) => inbound.type === "tun");
+  assert.ok(tun, "tun inbound expected");
+  assert.equal(tun.auto_route, true);
+  assert.equal(tun.stack, "mixed");
+  const withoutTun = buildSingboxClientConfig(VLESS, { tun: false });
+  assert.equal(withoutTun.inbounds.some((inbound) => inbound.type === "tun"), false);
+});

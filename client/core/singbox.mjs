@@ -145,7 +145,10 @@ export function outboundFor(link, options = {}) {
  * @returns {Record<string, unknown>}
  */
 export function buildSingboxClientConfig(link, options = {}) {
-  const geoSplit = buildGeoSplit({ ruPackages: options.ruPackages });
+  const geoSplit =
+    options.geoSplit === false
+      ? { rules: [] }
+      : buildGeoSplit({ ruPackages: options.ruPackages });
   const outboundOptions = {
     mux: options.mux === true,
     ech: options.ech === true,
@@ -159,6 +162,22 @@ export function buildSingboxClientConfig(link, options = {}) {
         listen: "127.0.0.1",
         listen_port: options.localPort ?? DEFAULT_LOCAL_PORT,
       },
+      // System-wide mode: a userspace TUN routes the whole machine through the
+      // tunnel (RU stays direct via route rules). stack "mixed" needs no
+      // third-party driver; administrator rights are still required on Windows.
+      ...(options.tun !== false
+        ? [
+            {
+              type: "tun",
+              tag: "tun-in",
+              address: ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
+              auto_route: true,
+              strict_route: false,
+              stack: "mixed",
+              mtu: 9000,
+            },
+          ]
+        : []),
     ],
     outbounds: [
       outboundFor(link, outboundOptions),

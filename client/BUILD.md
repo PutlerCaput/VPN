@@ -1,57 +1,71 @@
-# Сборка клиента (Windows, GNU-тулчейн)
+# Сборка клиента Cyberdefency (Windows)
 
-Проверено на Windows 11, Rust 1.100.1, sing-box 1.14.6.
+## Что делает приложение
+
+- Системный режим (TUN, userspace `mixed`-стек — драйвер не нужен, но нужны
+  права администратора) + запасной SOCKS на 127.0.0.1:1080.
+- Geo-split: российские сайты напрямую, остальное через сервер.
+- Kill-switch: брандмауэр Windows блокирует весь исходящий трафик, кроме
+  sing-box (требуются права администратора; при выходе из приложения
+  блокировка снимается).
+- Автозапуск при входе в Windows (HKCU Run), трей с меню, закрытие в трей.
+- Автообновление подписки (раз в 30 минут) и авто-фейловер при обрыве.
+- Проверка внешнего IP из приложения.
 
 ## Требования
 
-1. **Rust (GNU toolchain)**:
+1. Rust stable. Для локальной сборки на Windows проще MSVC-тулчейн
+   (Visual Studio Build Tools, компонент «Desktop development with C++»):
    ```powershell
-   rustup-init.exe -y --default-toolchain stable-x86_64-pc-windows-gnu --profile minimal
+   rustup default stable-x86_64-pc-windows-msvc
    ```
-2. **gcc/ld (MSYS2)** — линкер для GNU-тулчейна:
-   ```powershell
-   winget install MSYS2.MSYS2
-   C:\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-gcc"
-   ```
-   Затем добавить `C:\msys64\ucrt64\bin` в `PATH` при сборке.
+   GNU-тулчейн тоже работает (см. историю ниже), но требует MSYS2
+   (`mingw-w64-ucrt-x86_64-gcc`) и пути **без кириллицы**.
+2. WebView2 — уже есть на Windows 10/11.
+3. Node.js для тестов ядра (`node --test` в `client/`).
 
-3. **WebView2** — уже есть на Windows 10/11.
+## Sidecar sing-box
 
-## Важные ограничения
+Скачать и положить в `src-tauri/binaries/` под именем с target-triple:
 
-- **Путь без кириллицы.** `ld` из GNU-тулчейна не находит файлы, если путь
-  содержит не-ASCII (`Документы` и т.п.). Соберите из `C:\vpn-client`
-  (копия `client/`), а не из каталога в `OneDrive\Документы`.
-- **`icons/icon.ico` обязателен.** `tauri-build` падает без него на Windows.
-  Минимальный ICO можно сгенерировать из PNG 32×32.
+```powershell
+cd client
+powershell -File scripts/fetch_singbox.ps1 -OutDir src-tauri/binaries -Triple x86_64-pc-windows-msvc
+```
+
+Скрипт берёт последний релиз SagerNet/sing-box (windows-amd64) и переименовывает.
+Каталог `binaries/` в git не хранится.
 
 ## Сборка
 
 ```powershell
-$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
-cd C:\vpn-client\src-tauri
-cargo build          # debug: target\debug\vpn-client.exe
+cd client/src-tauri
+cargo build                                  # debug: target\debug\vpn-client.exe
+cargo tauri build --bundles nsis             # установщик: target\release\bundle\nsis\
 ```
 
-Готовый бинарник: `target/debug/vpn-client.exe` (~207 МБ в debug).
+Установщик NSIS кладёт sing-box рядом с приложением; `singbox_binary()` ищет его
+в каталоге exe (`sing-box.exe` или `sing-box-x86_64-pc-windows-msvc.exe`).
 
-## Sidecar sing-box
-
-Положить `sing-box.exe` (Windows amd64, релиз SagerNet) **рядом** с
-`vpn-client.exe` — `singbox_binary()` ищет его в каталоге исполняемого файла,
-иначе берёт из `PATH`.
-
-Проверка конфига перед запуском:
+## Проверки
 
 ```powershell
-sing-box.exe check -c <config.json>
+cd client && node --test                    # 50 тестов ядра
+cd client/src-tauri && cargo test           # юнит-тесты shell
 ```
 
-## Что передаёт UI
+## Права администратора
 
-Кнопка «Подключиться» вызывает `start_vpn` с конфигом из
-`buildSingboxClientConfig(link, { mux: true, ech: true })`:
+TUN-режим и kill-switch требуют запуска от администратора. Если прав нет,
+sing-box упадёт с понятной ошибкой, а kill-switch вернёт «Требуются права
+администратора» — включите его после перезапуска приложения от админа
+(установщик можно запустить с «Запуск от имени администратора»).
 
-- `multiplex: {enabled: true, protocol: "smux", padding: true}` — smux;
-- `tls.ech: {enabled: true}` — ECH (PQ-обмен ключей включён в sing-box 1.13+);
-- `route.rules` — гео-сплит: RU → direct, остальное → VPN.
+## История GNU-сборки (необязательно)
+
+```powershell
+rustup-init.exe -y --default-toolchain stable-x86_64-pc-windows-gnu --profile minimal
+winget install MSYS2.MSYS2
+C:\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-gcc"
+$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+```
