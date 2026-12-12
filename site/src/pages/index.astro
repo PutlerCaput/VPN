@@ -1,11 +1,25 @@
 ---
 import Layout from "../layouts/Layout.astro";
+
+const appSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Cyberdefency",
+  applicationCategory: "SecurityApplication",
+  operatingSystem: "Windows, macOS, Linux, iOS, Android",
+  offers: {
+    "@type": "Offer",
+    price: "299",
+    priceCurrency: "RUB",
+  },
+};
 ---
 
 <Layout
   title="Защита данных в публичном Wi-Fi — Cyberdefency"
-  description="Как защитить данные в публичном Wi-Fi: шифрование подключения в кафе, отеле и аэропорту, настройка на телефоне и компьютере, российские сайты напрямую. Тарифы и инструкции."
+  description="Шифрование трафика в кафе, отелях и аэропортах. Российские банки и Госуслуги работают напрямую. Пробный период 24 часа, тариф 299 ₽/мес."
 >
+  <script type="application/ld+json" set:html={JSON.stringify(appSchema)} />
   <section class="hero">
     <h1>Защищённое подключение в публичных сетях</h1>
     <p class="lead">

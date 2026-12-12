@@ -1,10 +1,10 @@
 ---
 layout: ../../../layouts/Layout.astro
-title: "Настройка на Android — Cyberdefency"
-description: "Как настроить защищённое подключение на Android: приложение Cyberdefency или Hiddify, импорт ссылки-подписки, проверка."
+title: "Как защитить Wi-Fi на Android — настройка Cyberdefency"
+description: "Пошаговая инструкция по настройке защищённого соединения на Android: приложение Cyberdefency или Hiddify, шифрование в общественных сетях."
 ---
 
-# Настройка на Android
+# Защита соединения в публичных сетях для Android
 
 На Android доступны два клиента: собственное приложение Cyberdefency и Hiddify.
 
@@ -32,3 +32,7 @@ description: "Как настроить защищённое подключен�
 
 - [Не работает на мобильном интернете](/help/mobile-internet/)
 - [Подключено, но нет интернета](/help/no-internet/)
+
+## Следующий шаг
+
+[Выберите тариф](/pricing/) — 299 ₽ за 30 дней, пробный период 24 часа.

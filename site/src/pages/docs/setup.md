@@ -47,3 +47,28 @@ description: "Пошаговая инструкция по настройке з
 
 - [Тарифы](/pricing/)
 - [Пробный период](/trial/)
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "Как настроить защищённое подключение",
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Выберите устройство",
+      "text": "iPhone, Android, Windows, macOS или Linux."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Установите клиент",
+      "text": "Hiddify для всех систем или Cyberdefency для Android."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Импортируйте ссылку-подписку",
+      "text": "Скопируйте ссылку, добавьте профиль в клиенте и включите подключение."
+    }
+  ]
+}
+</script>
