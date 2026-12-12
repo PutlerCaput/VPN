@@ -75,12 +75,12 @@ ARG PUBLIC_ORIGIN=https://app.cyberdefency.com
 RUN python render_legal.py --source legal --out /out --origin "$PUBLIC_ORIGIN"
 
 # ---------- Caddy with rate limiting ----------
-FROM caddy:2.11.7-builder AS caddy-builder
+FROM caddy:2.11.9-builder AS caddy-builder
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
     xcaddy build v2.11.7 --with github.com/mholt/caddy-ratelimit@v0.1.0
 
-FROM caddy:2.11.7 AS web
+FROM caddy:2.11.9 AS web
 COPY --from=caddy-builder /usr/bin/caddy /usr/bin/caddy
 # Rootless loopback deployment uses an unprivileged port and drops all caps.
 # The regular public Compose service grants NET_BIND_SERVICE explicitly.
