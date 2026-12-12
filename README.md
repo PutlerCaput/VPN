@@ -13,8 +13,20 @@
 
 | Платформа | Что внутри | Где взять |
 |---|---|---|
-| Windows | установщик (~22 МБ, `sing-box`) | [Releases](https://github.com/PutlerCaput/VPN/releases/latest) |
+| Windows | установщик (~22 МБ, `sing-box`) | [releases.cyberdefency.com](https://releases.cyberdefency.com/cyberdefency-setup.exe) или [Releases](https://github.com/PutlerCaput/VPN/releases/latest) |
 | Android | APK (~26 МБ arm64, встроенный Xray-core) | [Releases](https://github.com/PutlerCaput/VPN/releases/latest) |
+
+Windows-клиент проверяет обновления по манифесту
+`https://cyberdefency.com/releases/latest.json` (версия, SHA-256 установщика) и ставит
+обновление тихо. Сборка установщика и публикация в R2 — автоматически в CI
+(`.github/workflows/client-desktop.yml`).
+
+## Сайт
+
+Публичный сайт: **https://cyberdefency.com** (Astro, статический, Cloudflare Workers).
+Справочник и инструкции (50+ страниц), тарифы, статус, обработка данных. Деплой —
+автоматически в CI (`site-deploy.yml`); на каждый PR поднимается preview
+`pr-<номер>.cyberdefency.com` с автоудалением.
 
 Общие возможности клиентов: гео-разделение трафика (российские сайты напрямую, остальное
 через туннель), переключение между транспортами при блокировке, разделение трафика по
@@ -30,6 +42,7 @@ Android — встроенное ядро без внешних процессо
 | `services/` | интеграции: панель доступа, платежи (ЮKassa, СБП, Stars, крипта), AmneziaWG, failover |
 | `db/` | SQLCipher-хранилище, шлюз к внешней базе |
 | `pwa/`, `tma/` | React + Vite: веб-кабинет и Telegram Mini App |
+| `site/` | публичный сайт (Astro): справка, тарифы, статус — деплой на Cloudflare Workers |
 | `client/` | клиенты: Tauri (Windows) и Flutter (Android) — UI, ядро подписок/переключения |
 | `deploy/` | генераторы серверных конфигураций, maintenance-таймеры, мониторинг |
 | `landing/` | лендинг (FastAPI) |
