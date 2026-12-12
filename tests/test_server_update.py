@@ -216,10 +216,10 @@ def test_apply_copies_first_and_never_removes_packages(env: dict[str, str]) -> N
     assert not [c for c in calls if "dist-upgrade" in c or "autoremove" in c]
     assert not [c for c in calls if c.startswith("apt-get") and " remove" in c]
     assert "docker pull -q python:3.11-slim-bookworm" in calls
-    assert "docker pull -q caddy:2.11.7" in calls
+    assert "docker pull -q caddy:2.11.9" in calls
     # The Caddy compiler image stays as it is: pulling it would rebuild Caddy.
-    assert "docker pull -q caddy:2.11.7-builder" not in calls
-    assert "skipped: caddy:2.11.7-builder" in out
+    assert "docker pull -q caddy:2.11.9-builder" not in calls
+    assert "skipped: caddy:2.11.9-builder" in out
     assert "apt-get install -y -q vnstat" in calls
     assert "all 1 containers run again" in out
     assert not [c for c in calls if c.startswith("docker start")]

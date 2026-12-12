@@ -112,7 +112,7 @@ def env(tmp_path: Path) -> dict[str, str]:
             "cloudflare/cloudflared:2024.1.0",
             "hello-world:latest",
             "python:3.11-slim-bookworm",
-            "caddy:2.11.7-builder",
+            "caddy:2.11.9-builder",
         ],
         "volumes": ["3f9c0ffee"],
         "logs": {
@@ -171,7 +171,7 @@ def test_apply_removes_only_the_safe_part(env: dict[str, str]) -> None:
         "hiddify/hiddify-manager:v0.8.4",
         "hello-world:latest",
         "python:3.11-slim-bookworm",
-        "caddy:2.11.7-builder",
+        "caddy:2.11.9-builder",
         "cloudflare/cloudflared:2024.1.0",
         "node-rental-bot:latest",
     ):
