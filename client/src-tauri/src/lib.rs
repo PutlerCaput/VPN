@@ -11,6 +11,10 @@ use tauri::{
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            // Self-healing: a crashed run must never leave the outbound policy
+            // blocked. The kill switch is re-applied only after a successful
+            // connection, when the UI toggles it on.
+            commands::release_kill_switch();
             app.manage(commands::AppState {
                 sidecar: Mutex::new(None),
                 kill_switch: AtomicBool::new(false),

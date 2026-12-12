@@ -1,5 +1,6 @@
 {
   "version": "0.2.0",
   "notes": "Первый релизный установщик.",
-  "url": "https://releases.cyberdefency.com/cyberdefency-setup.exe"
+  "url": "https://releases.cyberdefency.com/cyberdefency-setup.exe",
+  "sha256": "8dd06b79900437e98f7488bbd34d0ac81e3e1106dc8c55a1daf15f5061668972"
 }
