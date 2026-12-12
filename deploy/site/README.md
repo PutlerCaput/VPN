@@ -1,19 +1,42 @@
 # Раздача сайта напрямую с сервера (обход блокировок Cloudflare-подсетей)
 
 Когда оператор (например, ЭР-Телеком) блокирует IP/SNI Cloudflare, сайт
-`cyberdefency.com` перестаёт открываться. Решение — отдавать статический сайт
-напрямую с сервера в Швеции (nginx), а DNS указывает на IP сервера без
-Cloudflare-прокси.
+`cyberdefency.com` не открывается. Сайт отдаётся напрямую с сервера в Швеции:
+nginx слушает внутренний порт 8443, а SNI-шлюз панели Hiddify (rpxy-l4)
+направляет TLS для `cyberdefency.com` на этот порт. DNS указывает на IP сервера
+без Cloudflare-прокси.
+
+## Схема
+
+```
+клиент → :443 rpxy-l4 (SNI cyberdefency.com) → 127.0.0.1:8443 nginx (TLS, PROXY v2)
+```
+
+- nginx: `/etc/nginx/sites-available/cyberdefency` (`nginx.conf` в этом каталоге);
+  сайт в `/var/www/cyberdefency`.
+- Сертификаты: Let's Encrypt, выпуск/продление через certbot DNS-01
+  (Cloudflare API-токен в `/root/.secrets/cloudflare.ini`).
+- SNI-блок: дописывается в
+  `/opt/hiddify-manager/generated/rust-rpxy-l4.toml` (в контейнере
+  `hiddify-hiddifymanager-1`). Панель Hiddify перегенерирует этот файл при
+  применении настроек, поэтому cron (`*/5 * * * *`, скрипт `ensure-sni.sh`)
+  восстанавливает блок автоматически.
+- `deploy.sh` выкладывает `site/dist` на сервер (rsync) и перезапускает nginx.
 
 ## Разово, на сервере
 
 ```bash
-apt update && apt install -y nginx certbot python3-certbot-nginx
+apt update && apt install -y nginx certbot python3-certbot-dns-cloudflare
 mkdir -p /var/www/cyberdefency
-# положить nginx.conf в /etc/nginx/sites-available/cyberdefency
+# nginx.conf -> /etc/nginx/sites-available/cyberdefency
 ln -s /etc/nginx/sites-available/cyberdefency /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
-certbot --nginx -d cyberdefency.com -d www.cyberdefency.com
+rm -f /etc/nginx/sites-enabled/default
+nginx -t && systemctl enable --now nginx
+printf 'dns_cloudflare_api_token = <CF_TOKEN>\n' > /root/.secrets/cloudflare.ini
+chmod 600 /root/.secrets/cloudflare.ini
+certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini \
+  -d cyberdefency.com -d www.cyberdefency.com --agree-tos --non-interactive \
+  -m admin@cyberdefency.com --deploy-hook 'systemctl reload nginx'
 ```
 
 ## Деплой
@@ -21,18 +44,21 @@ certbot --nginx -d cyberdefency.com -d www.cyberdefency.com
 ```bash
 cd site && npm run build
 SERVER=root@<ip-сервера> bash ../deploy/site/deploy.sh
+# или вручную: rsync -av --delete site/dist/ root@<server>:/var/www/cyberdefency/
 ```
 
 ## DNS
 
-В Cloudflare DNS заменить A-запись `cyberdefency.com` на IP сервера и
-**выключить прокси** (серая туча, DNS only). После этого трафик идёт мимо
-Cloudflare. Аналитика Cloudflare Web Analytics при этом перестаёт работать —
-замените её на серверные логи nginx или другой счётчик.
+В Cloudflare: A-записи `cyberdefency.com` и `www.cyberdefency.com` →
+IP сервера, **прокси выключен** (DNS only). Workers-привязку домена
+(`custom_domain` в `site/wrangler.toml`) не возвращать — wrangler перепишет
+A-записи плейсхолдерами Workers.
 
 ## Ограничения
 
-- `releases.cyberdefency.com` (R2, установщики) остаётся на Cloudflare;
-  если оператор блокирует и его, установщик раздавать тем же nginx
-  (каталог `/var/www/cyberdefency/releases/`).
+- Cloudflare Web Analytics с отключением прокси не получает события; замените
+  на логи nginx или другой счётчик.
+- `releases.cyberdefency.com` (R2, установщики) остаётся на Cloudflare; если
+  оператор блокирует и его, раздавайте установщик с сервера (тот же nginx,
+  каталог `/var/www/cyberdefency/releases/` + файл).
 - Preview-деплои PR (`pr-*.cyberdefency.com`) остаются на Cloudflare Workers.
