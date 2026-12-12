@@ -6,16 +6,36 @@ production passes an adapter around ``services.yookassa.YooKassaClient``.
 
 from __future__ import annotations
 
+import time
 import uuid
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any, Protocol
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from .catalog import find_plan, load_plans
 
 STATIC = Path(__file__).resolve().parent / "static"
+
+# Simple in-memory rate limit for payment creation: at most N attempts per
+# minute per client address.
+_PAYMENT_RATE_LIMIT = 10
+_PAYMENT_WINDOW_SECONDS = 60.0
+_payment_hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _rate_limited(client_ip: str | None) -> bool:
+    key = client_ip or "unknown"
+    now = time.monotonic()
+    window = _payment_hits[key]
+    while window and now - window[0] > _PAYMENT_WINDOW_SECONDS:
+        window.popleft()
+    if len(window) >= _PAYMENT_RATE_LIMIT:
+        return True
+    window.append(now)
+    return False
 
 
 class PaymentCreator(Protocol):
@@ -48,7 +68,10 @@ def create_app(*, payment_creator: PaymentCreator | None = None) -> FastAPI:
         ]
 
     @app.post("/api/payments")
-    async def payments(payload: dict[str, Any]) -> dict[str, str]:
+    async def payments(payload: dict[str, Any], request: Request) -> dict[str, str]:
+        client_ip = request.client.host if request.client else None
+        if _rate_limited(client_ip):
+            raise HTTPException(status_code=429, detail="too many payment attempts")
         try:
             months = int(payload.get("months", 0))
         except (TypeError, ValueError):

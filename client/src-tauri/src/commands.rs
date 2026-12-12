@@ -291,6 +291,7 @@ pub struct UpdateInfo {
     pub version: String,
     pub notes: String,
     pub url: String,
+    pub sha256: String,
 }
 
 /// Fetch the update manifest and compare it with the running version.
@@ -323,11 +324,17 @@ pub fn check_update() -> Result<UpdateInfo, String> {
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
+    let sha256 = value
+        .get("sha256")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
     Ok(UpdateInfo {
         available: version_cmp(&current, &version).is_lt(),
         version,
         notes,
         url,
+        sha256,
     })
 }
 
@@ -349,12 +356,25 @@ pub fn download_update(url: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Launch the downloaded installer silently and exit the app.
+/// Launch the downloaded installer silently and exit the app. The installer's
+/// SHA-256 must match the value published in the update manifest, otherwise it
+/// is refused.
 #[tauri::command]
-pub fn install_update(state: State<AppState>) -> Result<(), String> {
+pub fn install_update(expected_sha256: String, state: State<AppState>) -> Result<(), String> {
     let path = std::env::temp_dir().join("cyberdefency-setup.exe");
     if !path.exists() {
         return Err("установщик ещё не скачан".to_string());
+    }
+    let bytes = std::fs::read(&path).map_err(|error| error.to_string())?;
+    let actual = {
+        use sha2::{Digest, Sha256};
+        let mut hasher = Sha256::new();
+        hasher.update(&bytes);
+        hex(hasher.finalize().to_vec())
+    };
+    let expected = expected_sha256.trim().to_ascii_lowercase();
+    if !expected.is_empty() && actual != expected {
+        return Err("проверка установщика не прошла: несовпадение SHA-256".to_string());
     }
     Command::new(&path)
         .arg("/S")
@@ -365,6 +385,15 @@ pub fn install_update(state: State<AppState>) -> Result<(), String> {
         .map_err(|error| format!("не удалось запустить установщик: {error}"))?;
     state.handle.exit(0);
     Ok(())
+}
+
+fn hex(bytes: Vec<u8>) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
 }
 
 /// The version compiled into the binary.
