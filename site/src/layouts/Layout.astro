@@ -13,6 +13,27 @@ const isHome = Astro.url.pathname === "/";
 // Cookie-free web analytics (Cloudflare Web Analytics). The token is public in
 // the page but kept out of git: it is injected by CI via PUBLIC_CF_TOKEN.
 const cfToken = import.meta.env.PUBLIC_CF_TOKEN as string | undefined;
+// Search-console verification tokens, optional (Yandex.Webmaster and Google
+// Search Console). Injected via PUBLIC_YANDEX_VERIFICATION /
+// PUBLIC_GOOGLE_VERIFICATION when set.
+const yandexVerify = import.meta.env.PUBLIC_YANDEX_VERIFICATION as string | undefined;
+const googleVerify = import.meta.env.PUBLIC_GOOGLE_VERIFICATION as string | undefined;
+
+const siteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Cyberdefency",
+  url: Astro.site?.href ?? "https://cyberdefency.com",
+  inLanguage: "ru-RU",
+};
+
+const orgSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Cyberdefency",
+  url: Astro.site?.href ?? "https://cyberdefency.com",
+  logo: new URL("/favicon.svg", Astro.site).href,
+};
 const nav = [
   ["Как настроить", "/docs/setup/"],
   ["Устройства", "/guides/devices/"],
@@ -42,6 +63,22 @@ const nav = [
     <meta name="robots" content="index,follow" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    <script type="application/ld+json" set:html={JSON.stringify(siteSchema)} />
+    {
+      isHome && (
+        <script type="application/ld+json" set:html={JSON.stringify(orgSchema)} />
+      )
+    }
+    {
+      yandexVerify && (
+        <meta name="yandex-verification" content={yandexVerify} />
+      )
+    }
+    {
+      googleVerify && (
+        <meta name="google-site-verification" content={googleVerify} />
+      )
+    }
     {
       cfToken && (
         <script

@@ -24,7 +24,7 @@ description: "Стоимость подписки Cyberdefency, способы �
 - 100 ГБ трафика на каждые 30 дней, общий для всех устройств.
 - Сервер в Швеции.
 - Протокол VLESS + Reality.
-- Фильтр вредоносных, фишинговых сайтов и ресурсов 18+.
+- Фильтр вредоносных и фишинговых сайтов.
 
 ## Способы оплаты
 
@@ -45,3 +45,19 @@ description: "Стоимость подписки Cyberdefency, способы �
 
 - [Пробный период](/trial/)
 - [Вопросы по оплате](/help/payment/)
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "Подписка Cyberdefency «Стандарт»",
+  "description": "Защищённое подключение для публичных сетей: 2 устройства, 100 ГБ на 30 дней, сервер в Швеции.",
+  "brand": { "@type": "Brand", "name": "Cyberdefency" },
+  "offers": {
+    "@type": "Offer",
+    "price": "299",
+    "priceCurrency": "RUB",
+    "url": "https://cyberdefency.com/pricing/"
+  }
+}
+</script>
