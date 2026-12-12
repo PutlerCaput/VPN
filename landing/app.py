@@ -23,7 +23,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 # minute per client address.
 _PAYMENT_RATE_LIMIT = 10
 _PAYMENT_WINDOW_SECONDS = 60.0
-_payment_hits: dict[str, deque] = defaultdict(deque)
+_payment_hits: dict[str, deque[float]] = defaultdict(deque)
 
 
 def _rate_limited(client_ip: str | None) -> bool:
