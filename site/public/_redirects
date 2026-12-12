@@ -1,0 +1,4 @@
+# Convenient short URLs for the sections users search for.
+/devices/* /guides/devices/:splat 301
+/tariffs/* /pricing/ 301
+/technology/* /docs/protocols/vless-reality/ 301
