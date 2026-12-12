@@ -58,7 +58,9 @@ A-записи плейсхолдерами Workers.
 
 - Cloudflare Web Analytics с отключением прокси не получает события; замените
   на логи nginx или другой счётчик.
-- `releases.cyberdefency.com` (R2, установщики) остаётся на Cloudflare; если
-  оператор блокирует и его, раздавайте установщик с сервера (тот же nginx,
-  каталог `/var/www/cyberdefency/releases/` + файл).
+- Установщик раздаётся с сервера: nginx location `/download/` → каталог
+  `/var/www/cyberdefency-releases/` (вне корня сайта, чтобы rsync-деплой его не
+  удалял). Манифест обновлений `releases/latest.json` указывает на
+  `https://cyberdefency.com/download/cyberdefency-setup.exe`; при выпуске новой
+  версии положите exe в этот каталог и обновите `sha256` в манифесте.
 - Preview-деплои PR (`pr-*.cyberdefency.com`) остаются на Cloudflare Workers.
