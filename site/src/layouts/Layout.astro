@@ -13,10 +13,8 @@ const isHome = Astro.url.pathname === "/";
 // Cookie-free web analytics (Cloudflare Web Analytics). The token is public in
 // the page but kept out of git: it is injected by CI via PUBLIC_CF_TOKEN.
 const cfToken = import.meta.env.PUBLIC_CF_TOKEN as string | undefined;
-// Search-console verification tokens, optional (Yandex.Webmaster and Google
-// Search Console). Injected via PUBLIC_YANDEX_VERIFICATION /
-// PUBLIC_GOOGLE_VERIFICATION when set.
-const yandexVerify = import.meta.env.PUBLIC_YANDEX_VERIFICATION as string | undefined;
+// Search-console verification: Yandex.Webmaster token is public metadata and
+// is baked in; Google Search Console uses the DNS TXT record only.
 const googleVerify = import.meta.env.PUBLIC_GOOGLE_VERIFICATION as string | undefined;
 
 const siteSchema = {
@@ -69,11 +67,7 @@ const nav = [
         <script type="application/ld+json" set:html={JSON.stringify(orgSchema)} />
       )
     }
-    {
-      yandexVerify && (
-        <meta name="yandex-verification" content={yandexVerify} />
-      )
-    }
+    <meta name="yandex-verification" content="fcf2484a103bc22d" />
     {
       googleVerify && (
         <meta name="google-site-verification" content={googleVerify} />
