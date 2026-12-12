@@ -25,7 +25,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 DAY = 86400
-BASES = ["python:3.11-slim-bookworm", "node:22-bookworm-slim", "caddy:2.11.7"]
+BASES = ["python:3.11-slim-bookworm", "node:22-bookworm-slim", "caddy:2.11.9"]
 
 FAKE_DOCKER = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -825,7 +825,7 @@ def test_a_dry_run_shows_the_plan_and_changes_nothing(env: dict[str, str]) -> No
     out = result.stdout
     assert "AUTO UPDATE DRY RUN" in out
     assert "would pull: python:3.11-slim-bookworm" in out
-    assert "caddy:2.11.7-builder (a new compiler layer" in out
+    assert "caddy:2.11.9-builder (a new compiler layer" in out
     assert "would upgrade 2 package(s)" in out
     assert "held back for you: docker-ce" in out
     assert "would make a fresh encrypted backup first" in out
