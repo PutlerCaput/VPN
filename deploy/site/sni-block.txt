@@ -1,0 +1,4 @@
+[protocols."cyberdefency_com_tls"]
+protocol = "tls"
+server_names = ["cyberdefency.com", "www.cyberdefency.com"]
+target = ["127.0.0.1:8443"]

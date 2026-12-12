@@ -3,8 +3,10 @@ compatibility_date = "2026-01-01"
 workers_dev = true
 preview_urls = false
 
-# Attach the custom domain to this Worker on the next deploy.
-routes = [{ pattern = "cyberdefency.com", custom_domain = true }]
+# The production domain is served directly from the server (see
+# deploy/site/README.md) to bypass Cloudflare IP blocks. Do NOT attach
+# cyberdefency.com as a Workers custom domain again: wrangler would replace
+# the server A record with Workers placeholders on the next deploy.
 
 # Cloudflare Workers static assets: the Astro build writes to ./dist.
 # Used when the site is deployed from Git with the deploy command
