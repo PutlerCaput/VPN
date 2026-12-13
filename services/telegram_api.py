@@ -8,6 +8,7 @@ from aiogram import Bot
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.exceptions import TelegramNetworkError
 from aiogram.methods import TelegramMethod
+from aiohttp_socks import ProxyError as AiohttpSocksProxyError
 from python_socks import ProxyConnectionError, ProxyError, ProxyTimeoutError
 
 
@@ -17,7 +18,12 @@ class _ProxiedSession(AiohttpSession):
     ) -> Any:
         try:
             return await super().make_request(bot, method, *args, **kwargs)
-        except (ProxyError, ProxyConnectionError, ProxyTimeoutError) as exc:
+        except (
+            ProxyError,
+            ProxyConnectionError,
+            ProxyTimeoutError,
+            AiohttpSocksProxyError,
+        ) as exc:
             # A refused or failed proxy hop is a network problem: polling retries
             # it, as it does a dropped connection, instead of stopping the bot.
             raise TelegramNetworkError(method=method, message=f"proxy: {exc}") from exc
