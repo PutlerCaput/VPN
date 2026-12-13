@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "deploy/site/**"
   workflow_dispatch:
 
 permissions:
@@ -30,10 +31,18 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: npm run build
-        env:
-          # Cookie-free analytics (Cloudflare Web Analytics), optional.
-          PUBLIC_CF_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
-      - name: Deploy to Cloudflare Workers
+      - name: Deploy to the server (production origin)
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          rsync -az --delete --exclude "releases/latest.json" \
+            -e "ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no" \
+            dist/ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/var/www/cyberdefency/"
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "chmod -R a+rX /var/www/cyberdefency && nginx -t && systemctl reload nginx"
+      - name: Deploy to Cloudflare Workers (backup/preview channel)
         run: npx --yes wrangler@4 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
