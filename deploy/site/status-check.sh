@@ -11,6 +11,21 @@ now=$(date +%s)
 results=""
 ok_all=1
 
+# Optional Telegram alert on an ok -> fail transition. Set TELEGRAM_BOT_TOKEN
+# and TELEGRAM_ALERT_CHAT_ID to enable; the token never touches the shell log.
+BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
+ALERT_CHAT="${TELEGRAM_ALERT_CHAT_ID:-}"
+
+send_alert() {
+  local text="$1"
+  if [[ -n "$BOT_TOKEN" && -n "$ALERT_CHAT" ]]; then
+    curl -sS --max-time 10 \
+      "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+      --data-urlencode "chat_id=${ALERT_CHAT}" \
+      --data-urlencode "text=${text}" >/dev/null || true
+  fi
+}
+
 # name|host|port — checks run from the server itself.
 checks=(
   "Сайт HTTPS|127.0.0.1|443"
@@ -32,6 +47,17 @@ for entry in "${checks[@]}"; do
 done
 
 echo "$now $ok_all" >>"$HIST"
+
+# Alert on ok -> fail transitions only (no repeat spam while it stays down).
+LAST_STATE=/var/lib/cyberdefency-status/last_ok
+prev_ok=1
+if [[ -f "$LAST_STATE" ]]; then
+  prev_ok=$(cat "$LAST_STATE")
+fi
+if [[ "$ok_all" == "0" && "$prev_ok" != "0" ]]; then
+  send_alert "🔴 Cyberdefency: сбой проверки статуса (${now}). Подробнее: https://cyberdefency.com/status/"
+fi
+echo "$ok_all" >"$LAST_STATE"
 
 python3 - "$results" "$now" "$HIST" "$OUT" <<'PY'
 import json
