@@ -54,6 +54,21 @@ IP сервера, **прокси выключен** (DNS only). Workers-при�
 (`custom_domain` в `site/wrangler.toml`) не возвращать — wrangler перепишет
 A-записи плейсхолдерами Workers.
 
+## Мониторинг и алерты
+
+`status-check.sh` (cron каждые 5 минут) проверяет сайт, балансировщик и базу и
+пишет `/var/www/cyberdefency/status.json`. При переходе «всё ок → сбой» он
+отправляет сообщение в Telegram, если заданы переменные окружения:
+
+- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALERT_CHAT_ID` — берутся из `.env` бота
+  (`setup-alert-env.py` пишет их в `/etc/cyberdefency-alert.env`, режим 600);
+- cron-строка подключает env перед запуском:
+  `sh -c 'set -a; . /etc/cyberdefency-alert.env; set +a; /opt/cyberdefency/site/status-check.sh'`;
+- проверка отправки: `test-alert.sh --b64 <base64-текст>`.
+
+Важно: в пользовательском crontab root **нет** поля пользователя — строка вида
+`*/5 * * * * root /opt/...` падает с `root: not found`.
+
 ## Ограничения
 
 - Cloudflare Web Analytics с отключением прокси не получает события; замените
