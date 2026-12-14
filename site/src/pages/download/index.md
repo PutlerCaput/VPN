@@ -34,7 +34,10 @@ description: "Скачать приложение Cyberdefency для Windows 10
 
 ## Проверка файла
 
-SHA-256 установщика: `696fa62d68d8f722d7f7bde02d48a90f4dc4600c0a7624db826fc157f5157b88`
+**Версия:** <span id="dl-version">…</span>
+**SHA-256 установщика:** <code id="dl-sha">…</code>
+
+<small>Значения подставляются из манифеста обновлений.</small>
 
 Приложение проверяет хеш автоматически при обновлении. Проверить вручную
 (Windows PowerShell):
@@ -52,3 +55,13 @@ Get-FileHash .\cyberdefency-setup.exe -Algorithm SHA256
 - [Как настроить](/docs/setup/)
 - [Тарифы](/pricing/)
 - [Пробный период](/trial/)
+
+<script>
+  fetch("/releases/latest.json", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      document.getElementById("dl-version").textContent = d.version;
+      document.getElementById("dl-sha").textContent = d.sha256;
+    })
+    .catch(function () {});
+</script>
