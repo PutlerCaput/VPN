@@ -1,6 +1,7 @@
 import { orderForFailover, parseSubscription } from "../core/subscription.mjs";
 import { FailoverRunner } from "../core/failover.mjs";
 import { buildSingboxClientConfig } from "../core/singbox.mjs";
+import { rankByLatency } from "../core/ping.mjs";
 
 const $ = (id) => document.getElementById(id);
 const status = $("status"), ipEl = $("ip"), list = $("list");
@@ -113,6 +114,7 @@ async function loadSubscription(url) {
     });
     connect.disabled = false;
     next.disabled = true;
+    $("fastest").disabled = false;
     setStatus(`Загружено конфигураций: ${configs.length}`);
   } catch (error) {
     setStatus(`Ошибка подписки: ${error.message}`, "err");
@@ -265,6 +267,30 @@ connect.addEventListener("click", async () => {
 
 next.addEventListener("click", failover);
 $("checkip").addEventListener("click", refreshIp);
+
+$("fastest").addEventListener("click", async () => {
+  if (!runner) return;
+  setStatus("Измеряю задержку серверов…");
+  try {
+    const ordered = await rankByLatency(runner.configs);
+    if (ordered.length === 0) return setStatus("Нет конфигураций.", "err");
+    runner = new FailoverRunner(ordered, connectFn, runner.onEvent);
+    render(ordered);
+    connect.disabled = false;
+    markActive();
+    if (vpnOn) {
+      const chosen = await runner.connect();
+      if (!chosen) return setStatus("Быстрый сервер не поднялся.", "err");
+      markActive();
+      setStatus(`Быстрый сервер: ${chosen.core}`, "ok");
+      refreshIp();
+    } else {
+      setStatus(`Быстрый сервер: ${ordered[0].core}`, "ok");
+    }
+  } catch (e) {
+    setStatus("Измерение задержки: " + e, "err");
+  }
+});
 
 $("about").addEventListener("click", async () => {
   if (invoke) {
