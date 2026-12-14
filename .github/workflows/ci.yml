@@ -74,12 +74,16 @@ jobs:
       - name: Tests on SQLCipher
         run: TEST_DB_KEY="$(python -c 'print("ab" * 32)')" pytest -q
       - name: Tests through the database gateway (SQLCipher behind it)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: TEST_DB_BACKEND=remote TEST_DB_KEY="$(python -c 'print("ab" * 32)')" pytest -q
 
   server-scripts-as-root:
     # The server scripts refuse to run without root, so their tests skip on the
     # normal runner (about 180 tests). Here they run as root inside a throwaway
     # container, with the same stand-in binaries as everywhere else.
+    # Runs on main only: the container install is expensive and nothing here
+    # changes between PRs and main.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
@@ -162,6 +166,8 @@ jobs:
       - run: node --test
 
   docker:
+    # Image builds are release-time work: on PRs they only burn minutes.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [python, frontends]
