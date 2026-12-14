@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Write /etc/cyberdefency-alert.env from the bot's .env (no secret is printed)."""
+
 import pathlib
 
 src = pathlib.Path("/root/VPN/.env")
