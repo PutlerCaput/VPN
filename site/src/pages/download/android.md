@@ -1,5 +1,5 @@
 ---
-layout: ../../../layouts/Layout.astro
+layout: ../../layouts/Layout.astro
 title: "Скачать Cyberdefency для Android"
 description: "Скачать приложение Cyberdefency для Android: APK со встроенным ядром, выбор сервера по задержке, российские сайты напрямую."
 ---
