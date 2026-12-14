@@ -95,7 +95,11 @@ jobs:
         run: |
           $key = "$env:RUNNER_TEMP\id_deploy"
           [IO.File]::WriteAllText($key, $env:DEPLOY_SSH_KEY.Trim() + "`n")
-          $args = @("-i", $key, "-o", "StrictHostKeyChecking=no")
+          # Windows OpenSSH refuses a private key readable by others and falls
+          # back to a password prompt, which hangs the job.
+          icacls $key /inheritance:r | Out-Null
+          icacls $key /grant:r "$($env:USERNAME):(R)" | Out-Null
+          $args = @("-i", $key, "-o", "StrictHostKeyChecking=no", "-o", "BatchMode=yes")
           $exe = Get-ChildItem client/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
           $ver = (Get-Content client/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           scp @args $exe.FullName "$($env:DEPLOY_USER)@$($env:DEPLOY_HOST):/var/www/cyberdefency-releases/cyberdefency-setup.exe"
