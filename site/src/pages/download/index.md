@@ -4,6 +4,13 @@ title: "Скачать Cyberdefency для Windows"
 description: "Скачать приложение Cyberdefency для Windows 10/11: установщик со встроенным ядром, российские сайты напрямую, обновления по SHA-256."
 ---
 
+# Скачать
+
+- [Windows](/download/) — установщик x64 (21 МБ).
+- [Android](/download/android/) — APK со встроенным ядром (~26 МБ).
+
+---
+
 # Скачать для Windows
 
 **Cyberdefency 0.2.0** — приложение для Windows 10/11 (x64).
