@@ -298,3 +298,62 @@ async def test_store_change_voids_the_old_order_and_never_replays_it(
     finally:
         await other.close()
     assert (await services.db.get_payment(job["payment_id"]))["status"] == "cancelled"
+
+
+async def test_billing_passes_the_site_return_url_to_the_bank(ready: Any) -> None:
+    services, provider, _ = ready
+    site_url = "https://cyberdefency.com/pay/?paid=1"
+    result = await services.billing.create(910001, 1, "sbp", return_url=site_url)
+    assert result.data["payment_url"]
+    ((_, body),) = provider.calls
+    assert body["confirmation"]["return_url"] == site_url
+
+
+async def test_without_return_url_the_configured_one_is_used(ready: Any) -> None:
+    services, provider, _ = ready
+    await services.billing.create(910001, 1, "sbp")
+    ((_, body),) = provider.calls
+    assert body["confirmation"]["return_url"] == "https://app.test"
+
+
+async def test_api_accepts_own_return_url_and_rejects_a_foreign_one(ready: Any) -> None:
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from tests.conftest import make_init_data
+    from webhook_server import create_webhook_app
+
+    services, provider, _ = ready
+    app = create_webhook_app(services.bot, None, services)  # type: ignore[arg-type]
+    async with TestClient(TestServer(app)) as client:
+        auth = await client.post(
+            "/api/v1/auth/telegram",
+            json={
+                "initData": make_init_data(
+                    services.settings.bot_token.get_secret_value(), 910001
+                )
+            },
+        )
+        tokens = await auth.json()
+        headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+        foreign = await client.post(
+            "/api/v1/payments/create",
+            headers=headers,
+            json={
+                "months": 1,
+                "method": "sbp",
+                "return_url": "https://evil.example/pay",
+            },
+        )
+        assert foreign.status == 400
+        assert await foreign.json() == {"error": "invalid_return_url"}
+        assert provider.calls == []
+
+        site_url = "https://cyberdefency.com/pay/?paid=1"
+        good = await client.post(
+            "/api/v1/payments/create",
+            headers=headers,
+            json={"months": 1, "method": "sbp", "return_url": site_url},
+        )
+        assert good.status == 201
+        ((_, body),) = provider.calls
+        assert body["confirmation"]["return_url"] == site_url

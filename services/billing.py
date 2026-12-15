@@ -106,9 +106,11 @@ class BillingService:
         months: int,
         method: str,
         tier: str = DEFAULT_TIER,
+        *,
+        return_url: str | None = None,
     ) -> CreatedPayment:
         async with self._locks[telegram_id]:
-            return await self._create(telegram_id, months, method, tier)
+            return await self._create(telegram_id, months, method, tier, return_url)
 
     async def _create(
         self,
@@ -116,6 +118,7 @@ class BillingService:
         months: int,
         method: str,
         tier: str,
+        return_url: str | None = None,
     ) -> CreatedPayment:
         if tier not in TIERS or (
             self.enabled_tiers is not None and tier not in self.enabled_tiers
@@ -145,7 +148,7 @@ class BillingService:
         data: dict[str, Any]
         if method == "sbp" and self.yookassa is not None:
             payment_id, data = await self._create_yookassa(
-                payment_id, telegram_id, months, user, tier
+                payment_id, telegram_id, months, user, tier, return_url
             )
         elif method == "sbp":
             if not self.allow_legacy_sbp or not self.sbp.has_real_links:
@@ -398,6 +401,7 @@ class BillingService:
         months: int,
         user: dict[str, Any],
         tier: str,
+        return_url: str | None = None,
     ) -> tuple[str, dict[str, Any]]:
         assert self.yookassa is not None  # nosec B101
         creation = YooKassaCreationService(self.db, self.yookassa)
@@ -415,6 +419,7 @@ class BillingService:
                     email=user.get("receipt_email"),
                     tier=tier,
                     max_pending=MAX_PENDING_PAYMENTS,
+                    return_url=return_url,
                 )
                 created = await creation.issue(job)
             except ReceiptEmailRequired:

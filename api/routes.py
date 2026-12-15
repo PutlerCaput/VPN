@@ -7,6 +7,7 @@ import re
 import time
 import uuid
 from typing import Any
+from urllib.parse import urlparse
 
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
 from aiohttp import web
@@ -582,6 +583,17 @@ async def tariffs(request: web.Request) -> web.Response:
     )
 
 
+RETURN_URL_HOSTS = frozenset(
+    {"cyberdefency.com", "www.cyberdefency.com", "app.cyberdefency.com"}
+)
+
+
+def _return_url_allowed(value: str) -> bool:
+    """Only our own HTTPS origins may be used as the bank's return address."""
+    parsed = urlparse(value)
+    return parsed.scheme == "https" and (parsed.hostname or "") in RETURN_URL_HOSTS
+
+
 @routes.post("/payments/create")
 async def payments_create(request: web.Request) -> web.Response:
     services = request.app[SERVICES_KEY]
@@ -589,13 +601,19 @@ async def payments_create(request: web.Request) -> web.Response:
         body = PaymentCreateIn.model_validate(await request.json())
     except (ValueError, ValidationError):
         return json_error(400, "invalid_body")
+    if body.return_url is not None and not _return_url_allowed(body.return_url):
+        return json_error(400, "invalid_return_url")
     if body.email is not None:
         if not is_valid_email(body.email):
             return json_error(400, "invalid_email")
         await services.db.set_receipt_email(request[TELEGRAM_ID_KEY], body.email)
     try:
         payment = await services.billing.create(
-            request[TELEGRAM_ID_KEY], body.months, body.method, body.tier
+            request[TELEGRAM_ID_KEY],
+            body.months,
+            body.method,
+            body.tier,
+            return_url=body.return_url,
         )
     except BillingError as exc:
         status = {

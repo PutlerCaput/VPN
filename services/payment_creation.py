@@ -104,6 +104,7 @@ class YooKassaCreationService:
         tier: str,
         email: str | None,
         max_pending: int,
+        return_url: str | None = None,
     ) -> dict[str, Any]:
         existing = await self.db.open_yookassa_creation(
             telegram_id, months, tier, self.client.shop_id
@@ -117,6 +118,7 @@ class YooKassaCreationService:
             amount_rub=amount_rub,
             months=months,
             email=email,
+            return_url=return_url,
         )
         return await self.db.prepare_yookassa_creation(
             payment_id=payment_id,

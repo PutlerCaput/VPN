@@ -263,13 +263,17 @@ class YooKassaClient:
         amount_rub: int,
         months: int,
         email: str | None,
+        return_url: str | None = None,
     ) -> dict[str, Any]:
         amount = {"value": rub_value(amount_rub), "currency": "RUB"}
         body: dict[str, Any] = {
             "amount": amount,
             "capture": True,
             # For "qr" the bank app opens return_url after the payment.
-            "confirmation": {"type": self.confirmation, "return_url": self.return_url},
+            "confirmation": {
+                "type": self.confirmation,
+                "return_url": return_url or self.return_url,
+            },
             "metadata": {"payment_id": payment_id},
         }
         if self.payment_method is not None:
