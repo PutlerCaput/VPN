@@ -39,6 +39,10 @@ class PaymentCreateIn(StrictModel):
     tier: Literal["standard", "basic", "complete", "prime"] = "standard"
     # Receipt email (54-ФЗ) for YooKassa; saved to the profile when given.
     email: str | None = Field(default=None, max_length=254)
+    # Where the bank app returns the payer after a successful payment on the
+    # site. Only our own HTTPS origins are accepted; otherwise the default
+    # YOOKASSA_RETURN_URL is used.
+    return_url: str | None = Field(default=None, max_length=500)
 
 
 class PaymentInBotIn(StrictModel):

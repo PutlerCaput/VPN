@@ -349,6 +349,7 @@ import Layout from "../layouts/Layout.astro";
         months: Number($("months").value),
         method: method,
         email: $("email").value.trim(),
+        return_url: window.location.origin + "/pay/?paid=1",
       };
       setText("pay-status", "Создаю платёж…");
       try {
@@ -392,7 +393,9 @@ import Layout from "../layouts/Layout.astro";
       }
     });
 
-    $("check-payment").addEventListener("click", async function () {
+    $("check-payment").addEventListener("click", checkPayment);
+
+    async function checkPayment() {
       setText("pay-status", "Проверяю оплату…");
       try {
         await loadAccount();
@@ -405,13 +408,19 @@ import Layout from "../layouts/Layout.astro";
       } catch (e) {
         setText("pay-status", "Ошибка: " + e.message);
       }
-    });
+    }
 
     if (tokens) {
-      loadAccount().catch(function () {
-        tokens = null;
-        localStorage.removeItem("cd-pay-tokens");
-      });
+      loadAccount()
+        .then(function () {
+          if (new URLSearchParams(window.location.search).has("paid")) {
+            return checkPayment();
+          }
+        })
+        .catch(function () {
+          tokens = null;
+          localStorage.removeItem("cd-pay-tokens");
+        });
     }
   })();
 </script>
