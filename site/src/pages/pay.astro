@@ -67,6 +67,16 @@ import Layout from "../layouts/Layout.astro";
     <p id="pay-status" class="pay-status"></p>
   </section>
 
+  <section id="config-block" hidden>
+    <h2>Ваша подписка</h2>
+    <p class="pay-status" id="config-note"></p>
+    <div id="config-row" hidden>
+      <input id="config-link" type="text" readonly />
+      <button id="copy-config" type="button">Копировать</button>
+    </div>
+    <p class="pay-status" id="copy-status"></p>
+  </section>
+
   <p class="pay-note">
     После оплаты доступ появится в приложении (подписка в разделе «Профиль»).
     Оплатить также можно в
@@ -191,6 +201,11 @@ import Layout from "../layouts/Layout.astro";
       }
       setText("account-info", text);
       showSection("account-block", true);
+      if (me.status === "active") {
+        showConfig();
+      } else {
+        showSection("config-block", false);
+      }
       if (!me.offer_accepted) {
         showSection("offer-block", true);
         showSection("pay-block", false);
@@ -200,6 +215,30 @@ import Layout from "../layouts/Layout.astro";
         await loadTariffs();
       }
     }
+
+    async function showConfig() {
+      try {
+        var config = await api("/config");
+        if (!config || !config.config_link) return;
+        $("config-link").value = config.config_link;
+        showSection("config-row", true);
+        showSection("config-block", true);
+        setText("config-note", "Подписка активна. Вставьте эту ссылку в приложение (или отсканируйте QR в приложении):");
+      } catch (e) {
+        showSection("config-block", false);
+      }
+    }
+
+    $("copy-config").addEventListener("click", async function () {
+      var field = $("config-link");
+      field.select();
+      try {
+        await navigator.clipboard.writeText(field.value);
+        setText("copy-status", "Ссылка скопирована.");
+      } catch (e) {
+        setText("copy-status", "Скопируйте ссылку вручную (Ctrl+C).");
+      }
+    });
 
     async function loadTariffs() {
       var data = await api("/tariffs");
