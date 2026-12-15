@@ -115,3 +115,7 @@ coverage.xml
 # Process and dump leftovers.
 *.pid
 *.seed
+
+# local SSH keys and known_hosts (never commit)
+.ssh-dsh/
+
