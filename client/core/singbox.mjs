@@ -45,8 +45,10 @@ function transportFor(params) {
 /**
  * Convert one link into the matching sing-box outbound.
  * @param {LinkConfig} link
- * @param {{ mux?: boolean, ech?: boolean }} [options] mux: smux multiplexing
- *   with padding; ech: encrypted client hello with PQ signature schemes.
+ * @param {{ mux?: boolean, ech?: boolean, muxConnections?: number, muxStreams?: number }} [options]
+ *   mux: smux multiplexing with padding; muxConnections / muxStreams: the
+ *   smux pool size (max_connections / min_streams) to sum several TCP
+ *   sessions under per-connection throttling; ech: encrypted client hello.
  * @returns {Record<string, unknown>}
  */
 export function outboundFor(link, options = {}) {
@@ -128,7 +130,14 @@ export function outboundFor(link, options = {}) {
   // packets, making flow patterns less recognisable; Hysteria2 multiplexes
   // natively.
   if (options.mux === true && link.core !== "hysteria2") {
-    outbound.multiplex = { enabled: true, protocol: "smux", padding: true };
+    const multiplex = { enabled: true, protocol: "smux", padding: true };
+    if (typeof options.muxConnections === "number") {
+      multiplex.max_connections = options.muxConnections;
+    }
+    if (typeof options.muxStreams === "number") {
+      multiplex.min_streams = options.muxStreams;
+    }
+    outbound.multiplex = multiplex;
   }
   // ECH hides the SNI from DPI; sing-box 1.13+ enables post-quantum key
   // exchange by default, so no extra flag is needed.
@@ -152,6 +161,8 @@ export function buildSingboxClientConfig(link, options = {}) {
   const outboundOptions = {
     mux: options.mux === true,
     ech: options.ech === true,
+    muxConnections: options.muxConnections,
+    muxStreams: options.muxStreams,
   };
   return {
     log: { level: "warn" },
