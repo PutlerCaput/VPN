@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from deploy.four_node.plan_subscriptions import subscription_plan
+from deploy.four_node.plan_subscriptions import order_routes, subscription_plan
 from services.sharding import SegmentPlan, filter_subscription
 
 INVENTORY = {
@@ -64,3 +64,41 @@ def test_isolated_pairs_never_expose_other_pair() -> None:
 def test_unknown_policy_rejected() -> None:
     with pytest.raises(ValueError, match="Unsupported subscription policy"):
         subscription_plan(INVENTORY, policy="auto-magic")
+
+
+def test_metrics_reorder_dead_and_slow_to_the_end() -> None:
+    metrics = {
+        "ru1": {"ok": False},
+        "ru2": {"ok": True, "latency_ms": 120},
+        "nl1": {"ok": True, "latency_ms": 30},
+        "nl2": {"ok": True, "latency_ms": 90},
+    }
+    plan = subscription_plan(INVENTORY, metrics=metrics)
+    hosts = [route["host"] for route in plan["expected_routes"]]
+    assert hosts == [
+        INVENTORY["nl1"],
+        INVENTORY["nl2"],
+        INVENTORY["ru2"],
+        INVENTORY["ru1"],
+    ]
+    # all-routes segments list the hosts in the same preferred order.
+    assert plan["entry_segments"]["all-routes"] == hosts
+
+
+def test_order_routes_uses_latency_then_loss() -> None:
+    routes = [
+        {"name": "A", "host": "a"},
+        {"name": "B", "host": "b"},
+    ]
+    # Lower latency wins regardless of the higher loss.
+    by_latency = {
+        "A": {"ok": True, "latency_ms": 10, "loss_percent": 5.0},
+        "B": {"ok": True, "latency_ms": 40, "loss_percent": 0.0},
+    }
+    assert [r["name"] for r in order_routes(routes, by_latency)] == ["A", "B"]
+    # Equal latency breaks the tie on loss.
+    by_loss = {
+        "A": {"ok": True, "latency_ms": 20, "loss_percent": 0.0},
+        "B": {"ok": True, "latency_ms": 20, "loss_percent": 3.0},
+    }
+    assert [r["name"] for r in order_routes(routes, by_loss)] == ["A", "B"]
