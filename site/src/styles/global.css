@@ -542,3 +542,42 @@ code {
     gap: 0.2rem;
   }
 }
+
+/* ------------------------------------------------ pay page */
+.pay-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+
+.pay-row input,
+.pay-row select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  min-width: 220px;
+}
+
+.pay-row label {
+  min-width: 140px;
+}
+
+.pay-status {
+  min-height: 1.4em;
+}
+
+.pay-price {
+  font-weight: 700;
+  margin: 12px 0;
+}
+
+.pay-note {
+  margin-top: 24px;
+  font-size: 0.9em;
+  opacity: 0.8;
+}
+
