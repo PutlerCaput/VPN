@@ -29,6 +29,8 @@ function setStatus(text, kind = "") { status.textContent = text; status.classNam
 function buildConfig(link) {
   return buildSingboxClientConfig(link, {
     mux: true,
+    muxConnections: 4,
+    muxStreams: 4,
     ech: true,
     geoSplit: $("geosplit").checked,
   });

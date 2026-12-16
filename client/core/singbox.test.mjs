@@ -125,6 +125,21 @@ test("mux option adds smux multiplexing with padding", () => {
   assert.equal(ss.outbounds[0].multiplex.protocol, "smux");
 });
 
+test("muxConnections and muxStreams set the smux pool size", () => {
+  const config = buildSingboxClientConfig(VLESS, {
+    mux: true,
+    muxConnections: 4,
+    muxStreams: 4,
+  });
+  assert.deepEqual(config.outbounds[0].multiplex, {
+    enabled: true,
+    protocol: "smux",
+    padding: true,
+    max_connections: 4,
+    min_streams: 4,
+  });
+});
+
 test("hysteria2 keeps native multiplexing without mux option", () => {
   const config = buildSingboxClientConfig(HY2, { mux: true });
   assert.equal(config.outbounds[0].multiplex, undefined);
