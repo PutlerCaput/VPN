@@ -2,6 +2,7 @@ import { orderForFailover, parseSubscription } from "../core/subscription.mjs";
 import { FailoverRunner } from "../core/failover.mjs";
 import { buildSingboxClientConfig } from "../core/singbox.mjs";
 import { rankByLatency } from "../core/ping.mjs";
+import { runDiagnostics, formatDiagnostics } from "../core/diagnostics.mjs";
 
 const $ = (id) => document.getElementById(id);
 const status = $("status"), ipEl = $("ip"), list = $("list");
@@ -267,6 +268,20 @@ connect.addEventListener("click", async () => {
 
 next.addEventListener("click", failover);
 $("checkip").addEventListener("click", refreshIp);
+
+$("diagnose").addEventListener("click", async () => {
+  setStatus("Диагностика сети…");
+  try {
+    const sub = $("sub").value.trim();
+    const report = await runDiagnostics({ subscriptionUrl: sub || undefined });
+    log.style.display = "block";
+    log.textContent = "Диагностика:\n" + formatDiagnostics(report) + "\n\n" + log.textContent;
+    const ok = report.every((c) => c.ok);
+    setStatus(ok ? "Диагностика: всё в порядке." : "Диагностика: есть сбои — смотрите лог.", ok ? "ok" : "err");
+  } catch (e) {
+    setStatus("Диагностика: " + e, "err");
+  }
+});
 
 $("fastest").addEventListener("click", async () => {
   if (!runner) return;
