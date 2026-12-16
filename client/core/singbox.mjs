@@ -39,6 +39,13 @@ function transportFor(params) {
   if (kind === "http" || kind === "h2") {
     return { type: "http", path: params.path || "/" };
   }
+  if (kind === "xhttp") {
+    return {
+      type: "xhttp",
+      path: params.path || "/",
+      ...(params.host ? { host: params.host } : {}),
+    };
+  }
   return null;
 }
 
@@ -84,11 +91,12 @@ export function outboundFor(link, options = {}) {
         server_port: link.port,
         password: link.user,
         tls: { enabled: true, server_name: params.sni || params.host },
-        transport: {
-          type: "ws",
-          path: params.path || "/",
-          headers: { Host: params.host || params.sni || link.host },
-        },
+        transport:
+          transportFor(params) || {
+            type: "ws",
+            path: params.path || "/",
+            headers: { Host: params.host || params.sni || link.host },
+          },
       };
       break;
     case "hysteria2":

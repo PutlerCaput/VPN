@@ -156,8 +156,12 @@ def test_xray_config_ports_reality_rotation_and_ws_path(tmp_path: Path) -> None:
     node = inv.nodes[0]
     config = generate.xray_config(node, CREDS["nl1"], "secret", trojan_path="/trojan")
     ports = [inbound["port"] for inbound in config["inbounds"]]
-    assert ports == [generate.REALITY_PORT, generate.TROJAN_WS_PORT]
-    reality, trojan = config["inbounds"]
+    assert ports == [
+        generate.REALITY_PORT,
+        generate.TROJAN_WS_PORT,
+        generate.XHTTP_PORT,
+    ]
+    reality, trojan, xhttp = config["inbounds"]
     assert reality["protocol"] == "vless"
     assert reality["settings"]["clients"][0]["flow"] == "xtls-rprx-vision"
     settings = reality["streamSettings"]["realitySettings"]
@@ -167,6 +171,9 @@ def test_xray_config_ports_reality_rotation_and_ws_path(tmp_path: Path) -> None:
     assert trojan["protocol"] == "trojan"
     assert trojan["streamSettings"]["network"] == "ws"
     assert trojan["streamSettings"]["wsSettings"]["path"] == "/trojan"
+    assert xhttp["protocol"] == "trojan"
+    assert xhttp["streamSettings"]["network"] == "xhttp"
+    assert xhttp["streamSettings"]["xhttpSettings"]["path"] == "/xhttp"
 
 
 def test_singbox_config_hysteria2_with_obfs(tmp_path: Path) -> None:
@@ -211,7 +218,7 @@ def test_build_links_rotates_fingerprints_and_adds_fallbacks(
         trojan_path="/trojan",
         hysteria2_port=443,
     )
-    assert len(links) == 4
+    assert len(links) == 5
     assert links[0].startswith("vless://")
     assert "fp=chrome" in links[0]
     assert "flow=xtls-rprx-vision" in links[0]
@@ -222,8 +229,12 @@ def test_build_links_rotates_fingerprints_and_adds_fallbacks(
     assert links[2].startswith("trojan://")
     assert "type=ws" in links[2]
     assert "path=%2Ftrojan" in links[2]
-    assert links[3].startswith("hysteria2://")
-    assert "obfs=salamander" in links[3]
+    assert links[3].startswith("trojan://")
+    assert "type=xhttp" in links[3]
+    assert "path=%2Fxhttp" in links[3]
+    assert "host=www.microsoft.com" in links[3]
+    assert links[4].startswith("hysteria2://")
+    assert "obfs=salamander" in links[4]
 
 
 def test_render_writes_private_bundle(tmp_path: Path) -> None:
