@@ -14,10 +14,37 @@ from typing import Any
 from deploy.four_node.generate import REPO_ROOT, load_inventory
 
 
+def order_routes(
+    routes: list[dict[str, Any]], metrics: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Order routes by live probe metrics: healthy first, then by latency, then
+    by packet loss; unreachable (``ok`` false) routes sink to the end."""
+
+    def key(route: dict[str, Any]) -> tuple[int, float, float]:
+        m = metrics.get(route["name"]) or metrics.get(str(route["name"]).lower()) or {}
+        ok = bool(m.get("ok", True))
+        latency = m.get("latency_ms")
+        loss = m.get("loss_percent", 0.0)
+        latency_value = (
+            float(latency) if isinstance(latency, (int, float)) else float("inf")
+        )
+        loss_value = float(loss) if isinstance(loss, (int, float)) else 0.0
+        return (0 if ok else 1, latency_value, loss_value)
+
+    return sorted(routes, key=key)
+
+
 def subscription_plan(
-    inventory: dict[str, str], *, policy: str = "all-routes"
+    inventory: dict[str, str],
+    *,
+    policy: str = "all-routes",
+    metrics: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Generate an explicit routing policy for the existing Hiddify bot.
+
+    ``metrics`` (route name -> ``{ok, latency_ms, loss_percent}``) reorders the
+    route list so dead/slow entries land at the end and clients prefer the
+    fastest healthy node.
 
     Returning these settings does NOT prove that any corresponding VLESS link
     exists upstream or that each NL exit has a registered per-customer UUID.
@@ -26,6 +53,8 @@ def subscription_plan(
         {"name": name.upper(), "host": inventory[name], "port": 443}
         for name in ("ru1", "ru2", "nl1", "nl2")
     ]
+    if metrics is not None:
+        routes = order_routes(routes, metrics)
     base: dict[str, Any] = {
         "config_delivery": "subscription",
         "entry_sharding_enabled": True,
@@ -69,6 +98,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--policy", choices=("all-routes", "isolated-pairs"), default="all-routes"
     )
+    parser.add_argument(
+        "--metrics",
+        type=Path,
+        default=None,
+        help="JSON: route name -> {ok, latency_ms, loss_percent}",
+    )
     args = parser.parse_args(argv)
     path = args.inventory.resolve()
     if path == REPO_ROOT or REPO_ROOT in path.parents:
@@ -77,7 +112,20 @@ def main(argv: list[str] | None = None) -> int:
         inventory = load_inventory(path)
     except (ValueError, OSError):
         parser.exit(2, "ERROR: invalid private inventory; details hidden\n")
-    print(json.dumps(subscription_plan(inventory, policy=args.policy), indent=2))
+    metrics: dict[str, dict[str, Any]] | None = None
+    if args.metrics is not None:
+        raw: object = json.loads(args.metrics.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            parser.exit(2, "ERROR: metrics must be a JSON object\n")
+        metrics = {
+            str(name): value if isinstance(value, dict) else {}
+            for name, value in raw.items()
+        }
+    print(
+        json.dumps(
+            subscription_plan(inventory, policy=args.policy, metrics=metrics), indent=2
+        )
+    )
     return 0
 
 
