@@ -53,6 +53,8 @@ REALITY_PORT = 443
 TROJAN_WS_PORT = 8443
 HYSTERIA2_PORT = 443
 TROJAN_WS_PATH = "/trojan"
+XHTTP_PORT = 8444
+TROJAN_XHTTP_PATH = "/xhttp"
 LISTEN_ALL = "0.0.0.0"  # nosec B104  # noqa: S104 - server JSON, not a bind
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -251,7 +253,8 @@ def xray_config(
     *,
     trojan_path: str,
 ) -> dict[str, Any]:
-    """Xray server config: VLESS+REALITY (443/TCP) + Trojan+WS (8443/TCP)."""
+    """Xray server config: VLESS+REALITY (443/TCP) + Trojan+WS (8443/TCP)
+    + Trojan+XHTTP/SplitHTTP (8444/TCP, CDN fronted)."""
     return {
         "log": {"loglevel": "warning"},
         "inbounds": [
@@ -292,6 +295,18 @@ def xray_config(
                     "network": "ws",
                     "security": "none",
                     "wsSettings": {"path": trojan_path},
+                },
+            },
+            {
+                "tag": "trojan-xhttp",
+                "listen": LISTEN_ALL,
+                "port": XHTTP_PORT,
+                "protocol": "trojan",
+                "settings": {"clients": [{"password": trojan_password}]},
+                "streamSettings": {
+                    "network": "xhttp",
+                    "security": "none",
+                    "xhttpSettings": {"path": TROJAN_XHTTP_PATH},
                 },
             },
         ],
@@ -388,6 +403,25 @@ def hysteria2_link(
     return f"hysteria2://{quote(password)}@{node.address}:{port}/?{urlencode(params)}#{quote(title)}"
 
 
+def trojan_xhttp_link(
+    node: Node,
+    password: str,
+    *,
+    path: str,
+    title: str,
+) -> str:
+    """Trojan over XHTTP/SplitHTTP, fronted by the CDN (TLS ends there)."""
+    params = {
+        "security": "tls",
+        "sni": node.cover,
+        "fp": "chrome",
+        "type": "xhttp",
+        "path": path,
+        "host": node.cover,
+    }
+    return f"trojan://{quote(password)}@{node.address}:{XHTTP_PORT}?{urlencode(params)}#{quote(title)}"
+
+
 def build_links(
     node: Node,
     creds: Credentials,
@@ -412,6 +446,14 @@ def build_links(
             path=trojan_path,
             fingerprint="chrome",
             title="trojan-ws",
+        )
+    )
+    links.append(
+        trojan_xhttp_link(
+            node,
+            trojan_password,
+            path=TROJAN_XHTTP_PATH,
+            title="trojan-xhttp",
         )
     )
     links.append(
@@ -525,11 +567,12 @@ def render(output: Path, inv: Inventory, creds: dict[str, Credentials]) -> None:
                 destination / "README.txt",
                 "PRIVATE: never upload this directory to GitHub or a chat.\n"
                 "Nothing here is installed or validated against real servers.\n"
-                "Xray: VLESS+REALITY+Vision on 443/TCP; Trojan+WS on 8443/TCP.\n"
+                "Xray: VLESS+REALITY+Vision on 443/TCP; Trojan+WS on 8443/TCP; "
+                "Trojan+XHTTP/SplitHTTP on 8444/TCP (CDN fronted).\n"
                 "sing-box: Hysteria2 on 443/UDP (needs a real TLS cert in ./tls).\n"
                 "Client links rotate uTLS fingerprints; SNI rotation lists are\n"
                 "in the server configs and are meant for the ML failover engine.\n"
-                "Open 443/TCP and 8443/TCP; open 443/UDP for Hysteria2 only.\n",
+                "Open 443/TCP, 8443/TCP and 8444/TCP; open 443/UDP for Hysteria2.\n",
             )
         except Exception:
             shutil.rmtree(destination)

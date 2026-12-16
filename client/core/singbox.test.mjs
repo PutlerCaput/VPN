@@ -114,6 +114,24 @@ const TROJAN_WS = {
   raw: "",
 };
 
+const TROJAN_XHTTP = {
+  protocol: "trojan",
+  core: "trojan-ws",
+  host: "1.2.3.4",
+  port: 8444,
+  user: "secret",
+  name: "XHTTP",
+  params: { sni: "www.microsoft.com", host: "www.microsoft.com", path: "/xhttp", type: "xhttp" },
+  raw: "",
+};
+
+test("trojan over xhttp keeps the split-http transport block", () => {
+  const outbound = outboundFor(TROJAN_XHTTP);
+  assert.equal(outbound.transport.type, "xhttp");
+  assert.equal(outbound.transport.path, "/xhttp");
+  assert.equal(outbound.transport.host, "www.microsoft.com");
+});
+
 test("mux option adds smux multiplexing with padding", () => {
   const config = buildSingboxClientConfig(VLESS, { mux: true });
   assert.deepEqual(config.outbounds[0].multiplex, {

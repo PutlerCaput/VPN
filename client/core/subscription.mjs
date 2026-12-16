@@ -33,7 +33,7 @@ function base64Decode(text) {
 
 function classify(params, protocol) {
   if (params.security === "reality") return "reality";
-  if (params.type === "ws") return "trojan-ws";
+  if (params.type === "ws" || params.type === "xhttp") return "trojan-ws";
   return protocol;
 }
 
