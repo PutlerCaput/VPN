@@ -106,7 +106,7 @@ export function outboundFor(link, options = {}) {
         server: link.host,
         server_port: link.port,
         password: link.user,
-        tls: { enabled: true, server_name: params.sni },
+        tls: { enabled: true, server_name: params.sni, alpn: ["h3"] },
         ...(params["obfs-password"]
           ? {
               obfs: {
