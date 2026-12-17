@@ -62,6 +62,7 @@ test("outboundFor builds a Hysteria2 outbound with obfs", () => {
   assert.equal(outbound.type, "hysteria2");
   assert.equal(outbound.obfs.type, "salamander");
   assert.equal(outbound.obfs.password, "obfs");
+  assert.deepEqual(outbound.tls.alpn, ["h3"]);
 });
 
 test("buildSingboxClientConfig routes RU direct and the rest via VPN", () => {
