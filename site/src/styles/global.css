@@ -7,6 +7,9 @@
   --accent: #2563eb;
   --accent-strong: #1d4ed8;
   --accent-soft: #dbeafe;
+  --cta: #22c55e;
+  --cta-strong: #16a34a;
+  --warning: #f59e0b;
   --border: #e5e9f2;
   --ring: #93c5fd;
   --success: #16a34a;
@@ -210,16 +213,16 @@ li {
 }
 
 .nav .nav-cta {
-  color: #fff;
-  background: var(--accent);
+  color: #052e16;
+  background: var(--cta);
   padding: 0.45rem 0.95rem;
-  font-weight: 600;
+  font-weight: 700;
   margin-left: 0.4rem;
 }
 
 .nav .nav-cta:hover {
-  background: var(--accent-strong);
-  color: #fff;
+  background: var(--cta-strong);
+  color: #052e16;
 }
 
 /* ------------------------------------------------ layout */
@@ -326,6 +329,58 @@ main .wrap {
 .btn-outline:hover {
   background: var(--accent-soft);
   color: var(--accent-strong);
+}
+
+.btn-cta {
+  background: var(--cta);
+  color: #052e16;
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.25);
+}
+
+.btn-cta:hover {
+  background: var(--cta-strong);
+  color: #052e16;
+}
+
+/* ------------------------------------------------ faq / stats / quote */
+.faq details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin: 0.6rem 0;
+  background: var(--surface);
+}
+
+.faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.faq details p {
+  margin: 0.6rem 0 0;
+  color: var(--ink-soft);
+}
+
+.stats {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+
+.stat b {
+  font-size: 1.6rem;
+  color: var(--cta);
+  display: block;
+}
+
+.quote {
+  border-left: 3px solid var(--cta);
+  padding: 0.8rem 1rem;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin: 1rem 0;
 }
 
 /* ------------------------------------------------ sections */
@@ -507,6 +562,24 @@ code {
 .site-footer .nav a:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.08);
+}
+
+.site-footer .nav {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.footer-title {
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.92rem;
+  margin: 0 0 0.4rem;
+}
+
+.footer-legal {
+  color: #64748b;
+  font-size: 0.82rem;
 }
 
 /* ------------------------------------------------ responsive */

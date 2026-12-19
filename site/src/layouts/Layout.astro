@@ -30,11 +30,10 @@ const orgSchema = {
   logo: new URL("/favicon.svg", Astro.site).href,
 };
 const nav = [
-  ["Как настроить", "/docs/setup/"],
-  ["Устройства", "/guides/devices/"],
+  ["Как это работает", "/docs/public-wifi/"],
+  ["Тарифы", "/pricing/"],
   ["Помощь", "/help/"],
-  ["Приватность", "/privacy/"],
-  ["Оплата", "/pay/"],
+  ["Статус", "/status/"],
 ];
 ---
 
@@ -83,7 +82,7 @@ const nav = [
           {nav.map(([label, href]) => (
             <a href={href}>{label}</a>
           ))}
-          <a class="nav-cta" href="/pricing/">Тарифы</a>
+          <a class="nav-cta" href="/trial/">24 часа бесплатно</a>
         </nav>
       </div>
     </header>
@@ -107,15 +106,25 @@ const nav = [
             <span class="brand-mark">C</span>
             <span>Cyberdefency</span>
           </a>
-          <p>Справочный ресурс о защите соединения в публичных сетях.</p>
+          <p>Сервис защиты данных в публичных Wi-Fi.</p>
         </div>
-        <nav class="nav" aria-label="Служебная навигация">
-          <a href="https://t.me/Cyberdefencybot">Поддержка</a>
-          <a href="/faq/">Вопросы и ответы</a>
-          <a href="/servers/">Серверы</a>
-          <a href="/legal/terms/">Условия</a>
-          <a href="/legal/privacy/">Обработка данных</a>
+        <nav class="nav" aria-label="Продукт">
+          <span class="footer-title">Продукт</span>
+          <a href="/docs/public-wifi/">Как это работает</a>
+          <a href="/pricing/">Тарифы</a>
           <a href="/status/">Статус</a>
+          <a href="/download/">Скачать</a>
+        </nav>
+        <nav class="nav" aria-label="Помощь">
+          <span class="footer-title">Помощь</span>
+          <a href="/help/">Инструкции</a>
+          <a href="/faq/">Вопросы и ответы</a>
+          <a href="https://t.me/Cyberdefencybot">Поддержка</a>
+        </nav>
+        <nav class="nav" aria-label="Документы">
+          <span class="footer-title">Документы</span>
+          <a href="/legal/terms/">Оферта</a>
+          <a href="/legal/privacy/">Политика конфиденциальности</a>
         </nav>
       </div>
     </footer>
