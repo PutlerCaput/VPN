@@ -1,0 +1,52 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="24 часа бесплатно — Cyberdefency"
+  description="Пробный период 24 часа без карты и СМС: оставьте email, установите приложение и вставьте ссылку — защита включится автоматически."
+>
+  <h1>24 часа бесплатно</h1>
+  <p class="lead">
+    Без карты и СМС. Проверьте защиту на своих устройствах до оплаты.
+  </p>
+
+  <section id="step-email">
+    <h2>1. Оставьте email</h2>
+    <div class="pay-row">
+      <input id="email" type="email" placeholder="you@example.com" autocomplete="email" />
+      <button id="request-code" type="button">Получить код</button>
+    </div>
+    <div id="code-row" class="pay-row" hidden>
+      <input id="code" inputmode="numeric" placeholder="Код из письма" autocomplete="one-time-code" />
+      <button id="verify-code" type="button">Войти</button>
+    </div>
+    <p id="login-status" class="pay-status"></p>
+  </section>
+
+  <section id="step-app" hidden>
+    <h2>2. Установите приложение</h2>
+    <p id="app-reco" class="pay-status"></p>
+    <a id="app-link" class="btn btn-cta" target="_blank" rel="noopener" href="#">Скачать приложение</a>
+  </section>
+
+  <section id="step-import" hidden>
+    <h2>3. Вставьте ссылку</h2>
+    <div class="pay-row">
+      <input id="config-link" type="text" readonly />
+      <button id="copy-config" type="button">Копировать</button>
+    </div>
+    <p>
+      <a id="deep-link" class="btn btn-outline" href="#">Открыть в приложении</a>
+    </p>
+    <p id="copy-status" class="pay-status"></p>
+    <p class="pay-note">Индикатор в приложении станет зелёным — защита включена, банк по-прежнему работает напрямую.</p>
+  </section>
+
+  <p class="pay-note">
+    Пробный период — один раз на аккаунт. После 24 часов доступ приостановится;
+    продолжить можно по <a href="/pricing/">тарифу 299 ₽/30 дней</a>.
+  </p>
+</Layout>
+
+<script src="/js/trial.js" defer></script>
