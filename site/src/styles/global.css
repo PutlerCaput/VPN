@@ -582,6 +582,12 @@ code {
   font-size: 0.82rem;
 }
 
+.footer-bottom {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #22304a;
+}
+
 /* ------------------------------------------------ responsive */
 @media (max-width: 640px) {
   .wrap {
