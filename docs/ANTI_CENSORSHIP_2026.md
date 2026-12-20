@@ -28,8 +28,14 @@ issue-трекеры sing-box / Xray / zapret / GoodbyeDPI, TiredVPN, DPI-Switch
 ## Что добавить (roadmap, по убыванию)
 
 1. **DNS-туннелирование (DoH/DoT)** — запасной канал при полной блокировке TCP+UDP
-   (подход vaydns). Крупная фича: новый транспорт в `generate.py` + клиент.
-2. **QUICv2** для Hysteria2/QUIC-транспортов — когда sing-box/xray поддержат.
+   (подход vaydns). **Прототип добавлен**: `deploy/dnstunnel/dnstunnel.py`
+   (TCP-over-DNS через делегированный поддомен; требуется NS-запись вида
+   `tun.cyberdefency.com NS <server-ip>` и порт 53/UDP на сервере). Полный
+   мультиплексированный релей — следующий шаг.
+2. **QUICv2 для Hysteria2** — **покрыто свежими ядрами**: клиентский sing-box
+   качается `releases/latest` (`client/scripts/fetch_singbox.ps1`), сервер —
+   hiddify-core 5.5.5 / sing-box 1.15 (quic-go v1+v2, Version Negotiation
+   включает QUICv2 автоматически; Hysteria2 «parrots Chrome's QUIC handshake»).
 3. **Регулярный прогон SNI-хантера** с РФ-входа (кроном каждые 10–15 мин) — при
    появлении РФ-релея.
 4. **Оценка поведения соединений** на сервере (детект аномалий handshake) — уже
