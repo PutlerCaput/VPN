@@ -146,22 +146,23 @@ def parse_connect_header(data: bytes) -> tuple[str, int]:
     return parts[1], int(parts[2])
 
 
-def handle_query(query: bytes, upstream: dict[int, socket.socket]) -> bytes:
+def handle_query(query: bytes, upstream: dict[int, socket.socket]) -> bytes | None:
     """Server-side handler: open upstream on chunk 0, relay data both ways.
 
     ``upstream`` maps query_id -> open socket so sequential chunks reuse it.
+    Returns None when the query must be ignored (no reply sent).
     """
-    query_id, name, _qtype = parse_query(query)
-    sub = name.split(".", 1)[0]
     try:
+        query_id, name, _qtype = parse_query(query)
+        sub = name.split(".", 1)[0]
         data = decode_chunk(sub)
-    except (ValueError, UnicodeError):
-        return b""
+    except (ValueError, UnicodeError, IndexError, struct.error):
+        return None
     sock = upstream.get(query_id)
     reply = b""
     if sock is None:
         if not data.startswith(b"C "):
-            return b""
+            return None
         host, port = parse_connect_header(data)
         sock = socket.create_connection((host, port), timeout=10)
         upstream[query_id] = sock
@@ -180,6 +181,9 @@ def serve(domain: str, bind: str = "0.0.0.0", port: int = 53) -> None:  # noqa: 
     """Authoritative DNS server loop for the delegated subdomain."""
     upstream: dict[int, socket.socket] = {}
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    # systemd-resolved binds 127.0.0.53:53 on the same box; without
+    # SO_REUSEADDR the wildcard bind fails with EADDRINUSE.
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind((bind, port))
     while True:
         packet, peer = sock.recvfrom(4096)
@@ -192,8 +196,8 @@ def serve(domain: str, bind: str = "0.0.0.0", port: int = 53) -> None:  # noqa: 
         try:
             reply = handle_query(packet, upstream)
         except (OSError, ValueError):
-            reply = b""
-        if reply:
+            reply = None
+        if reply is not None:
             sock.sendto(reply, peer)
 
 
@@ -204,24 +208,27 @@ class DnsTunnel:
         self.domain = domain
         self.dns_server = dns_server
         self.timeout = timeout
+        # One stream uses one query id, so the server can key its upstream
+        # socket table by id (single-stream prototype).
+        self._qid = 0x1000
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.settimeout(timeout)
 
-    def _roundtrip(self, chunk: bytes, query_id: int) -> bytes:
+    def _roundtrip(self, chunk: bytes) -> bytes:
         name = encode_chunk(chunk) + "." + self.domain
-        self._sock.sendto(build_query(name, query_id), (self.dns_server, 53))
+        self._sock.sendto(build_query(name, self._qid), (self.dns_server, 53))
         reply, _peer = self._sock.recvfrom(4096)
         return parse_txt_reply(reply)
 
     def connect(self, host: str, port: int) -> None:
         """Open the upstream connection through chunk 0."""
-        self._roundtrip(connect_header(host, port), 0x1000)
+        self._roundtrip(connect_header(host, port))
 
     def send(self, data: bytes) -> bytes:
         """Send payload, return whatever the server read back."""
         out = b""
-        for index, chunk in enumerate(split_chunks(data), start=1):
-            out += self._roundtrip(chunk, 0x1000 + index)
+        for chunk in split_chunks(data):
+            out += self._roundtrip(chunk)
         return out
 
     def close(self) -> None:
