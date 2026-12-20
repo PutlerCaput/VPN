@@ -41,12 +41,18 @@ DEFAULT_SNI_LIST = (
 )
 # Covers reachable through Russian mobile "white list" filtering: the TSPU
 # lets these domains through, so a REALITY handshake disguised as one of them
-# survives the whitelist mode many carriers enable.
+# survives the whitelist mode many carriers enable. Keep the list large and
+# multi-vertical (gov, banks, marketplaces, media CDN) so the SNI hunter can
+# rotate to a currently-alive cover.
 WHITELIST_COVERS = (
     "www.gosuslugi.ru",
     "www.sberbank.ru",
     "www.yandex.ru",
     "www.vk.com",
+    "www.ozon.ru",
+    "www.wildberries.ru",
+    "www.mos.ru",
+    "cdn-tinkoff.ru",
 )
 DEFAULT_FINGERPRINTS = ("chrome", "firefox", "safari", "edge", "random")
 REALITY_PORT = 443
