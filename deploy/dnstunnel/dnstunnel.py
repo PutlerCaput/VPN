@@ -176,7 +176,7 @@ def handle_query(query: bytes, upstream: dict[int, socket.socket]) -> bytes:
     return build_txt_reply(query, reply)
 
 
-def serve(domain: str, bind: str = "0.0.0.0", port: int = 53) -> None:  # noqa: S104
+def serve(domain: str, bind: str = "0.0.0.0", port: int = 53) -> None:  # noqa: S104  # nosec B104
     """Authoritative DNS server loop for the delegated subdomain."""
     upstream: dict[int, socket.socket] = {}
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
