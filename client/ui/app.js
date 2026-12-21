@@ -186,7 +186,37 @@ async function failover() {
     setStatus(`Переключено: ${chosen.core}`, "ok");
     refreshIp();
   } else {
+    await tryDnsFallback();
+  }
+}
+
+// Last-resort channel: when every primary transport is blocked but plain DNS
+// still resolves, probe the TCP-over-DNS tunnel via the Rust `dns_tunnel`
+// command. A single-shot relay (not a full SOCKS proxy), so it confirms the
+// channel is alive rather than replacing the VPN wholesale.
+async function tryDnsFallback() {
+  if (!invoke) {
     setStatus("Все транспорты недоступны.", "err");
+    return;
+  }
+  setStatus("Проверяю аварийный канал через DNS…", "warn");
+  try {
+    const reply = await invoke("dns_tunnel", {
+      domain: "tun.cyberdefency.com",
+      dnsServer: "1.1.1.1",
+      host: "example.com",
+      port: 80,
+      data: "GET / HTTP/1.0\r\nHost: example.com\r\n\r\n",
+    });
+    if (reply && /HTTP\/\d|200 OK|301|302/.test(reply)) {
+      setStatus("Аварийный канал через DNS работает.", "ok");
+      logLine("DNS-туннель: ответ от example.com получен");
+    } else {
+      setStatus("Все транспорты недоступны, DNS-канал пуст.", "err");
+    }
+  } catch (e) {
+    logLine("DNS-туннель недоступен: " + e);
+    setStatus("Все транспорты и DNS-канал недоступны.", "err");
   }
 }
 
@@ -195,7 +225,7 @@ async function turnOn() {
   setStatus("Подключение…");
   const chosen = await runner.connect();
   if (!chosen) {
-    setStatus("Ни один транспорт не поднялся.", "err");
+    await tryDnsFallback();
     return;
   }
   vpnOn = true;
