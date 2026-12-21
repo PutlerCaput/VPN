@@ -8,7 +8,8 @@
 //! sent back. It is the building block for the failover fallback when the
 //! primary transports are all blocked but DNS still resolves.
 
-use std::net::UdpSocket;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::time::Duration;
 
 const ALPHA: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -144,4 +145,154 @@ pub fn relay(
         out.extend(roundtrip(&sock, domain, "00", &mut qid, chunk)?);
     }
     Ok(out)
+}
+
+/// One multiplexed byte stream over the shared DNS tunnel.
+struct DnsStream {
+    sock: UdpSocket,
+    domain: String,
+    dns_server: String,
+    stream_id: String,
+    qid: u16,
+}
+
+impl DnsStream {
+    fn new(domain: &str, dns_server: &str, stream_id: String) -> Result<Self, String> {
+        let sock = UdpSocket::bind("0.0.0.0:0").map_err(|error| error.to_string())?;
+        sock.set_read_timeout(Some(Duration::from_secs(5)))
+            .map_err(|error| error.to_string())?;
+        Ok(Self {
+            sock,
+            domain: domain.to_string(),
+            dns_server: dns_server.to_string(),
+            stream_id,
+            qid: 0x1000,
+        })
+    }
+
+    fn roundtrip(&mut self, chunk: &[u8]) -> Result<Vec<u8>, String> {
+        roundtrip(
+            &self.sock,
+            &self.domain,
+            &self.stream_id,
+            &mut self.qid,
+            chunk,
+        )
+    }
+
+    fn connect(&mut self, host: &str, port: u16) -> Result<(), String> {
+        self.roundtrip(format!("C {host} {port}").as_bytes())
+            .map(|_| ())
+    }
+
+    fn send(&mut self, data: &[u8]) -> Result<Vec<u8>, String> {
+        let mut out = Vec::new();
+        for chunk in data.chunks(CHUNK) {
+            out.extend(self.roundtrip(chunk)?);
+        }
+        Ok(out)
+    }
+
+    fn poll(&mut self) -> Result<Vec<u8>, String> {
+        self.roundtrip(b"")
+    }
+}
+
+fn read_exact(stream: &mut TcpStream, n: usize) -> Result<Vec<u8>, String> {
+    let mut buf = vec![0u8; n];
+    let mut got = 0;
+    while got < n {
+        let read = stream.read(&mut buf[got..]).map_err(|e| e.to_string())?;
+        if read == 0 {
+            return Err("connection closed".to_string());
+        }
+        got += read;
+    }
+    Ok(buf)
+}
+
+fn parse_socks5_connect(stream: &mut TcpStream) -> Result<(String, u16), String> {
+    let head = read_exact(stream, 2)?;
+    if head[0] != 5 {
+        return Err("not SOCKS5".to_string());
+    }
+    let nmethods = head[1] as usize;
+    let _ = read_exact(stream, nmethods)?;
+    stream.write_all(&[5, 0]).map_err(|e| e.to_string())?;
+    let req = read_exact(stream, 4)?;
+    if req[1] != 1 {
+        return Err("unsupported command".to_string());
+    }
+    let host = match req[3] {
+        1 => {
+            let b = read_exact(stream, 4)?;
+            format!("{}.{}.{}.{}", b[0], b[1], b[2], b[3])
+        }
+        3 => {
+            let len = read_exact(stream, 1)?[0] as usize;
+            String::from_utf8_lossy(&read_exact(stream, len)?).into_owned()
+        }
+        _ => return Err("unsupported address type".to_string()),
+    };
+    let p = read_exact(stream, 2)?;
+    let port = u16::from_be_bytes([p[0], p[1]]);
+    Ok((host, port))
+}
+
+fn handle_conn(mut conn: TcpStream, domain: String, dns_server: String, stream_id: String) {
+    let (host, port) = match parse_socks5_connect(&mut conn) {
+        Ok(v) => v,
+        Err(_) => return,
+    };
+    let mut stream = match DnsStream::new(&domain, &dns_server, stream_id) {
+        Ok(s) => s,
+        Err(_) => return,
+    };
+    if stream.connect(&host, port).is_err() {
+        return;
+    }
+    if conn.write_all(&[5, 0, 0, 1, 0, 0, 0, 0, 0, 0]).is_err() {
+        return;
+    }
+    let _ = conn.set_nonblocking(true);
+    let mut buf = [0u8; 4096];
+    loop {
+        // Pull upstream bytes via DNS polling.
+        if let Ok(data) = stream.poll() {
+            if !data.is_empty() && conn.write_all(&data).is_err() {
+                break;
+            }
+        }
+        // Push local bytes through the tunnel.
+        match conn.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                if let Ok(reply) = stream.send(&buf[..n]) {
+                    if !reply.is_empty() {
+                        let _ = conn.write_all(&reply);
+                    }
+                }
+            }
+            Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+            Err(_) => break,
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+/// Run a local SOCKS5 proxy (127.0.0.1:socks_port) over the DNS tunnel. Blocking
+/// until the process exits; the Tauri shell runs it on a detached thread.
+pub fn serve_socks(domain: &str, dns_server: &str, socks_port: u16) -> Result<(), String> {
+    let listener =
+        TcpListener::bind(("127.0.0.1", socks_port)).map_err(|error| error.to_string())?;
+    let mut counter: u32 = 0;
+    for incoming in listener.incoming() {
+        let conn = incoming.map_err(|error| error.to_string())?;
+        counter = counter.wrapping_add(1);
+        let domain = domain.to_string();
+        let dns_server = dns_server.to_string();
+        let stream_id = format!("{:02x}", counter);
+        std::thread::spawn(move || handle_conn(conn, domain, dns_server, stream_id));
+    }
+    Ok(())
 }

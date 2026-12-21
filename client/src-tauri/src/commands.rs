@@ -417,6 +417,16 @@ pub fn dns_tunnel(
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
+/// Start the local SOCKS5-over-DNS fallback proxy on a detached thread. It
+/// lives until the app exits (the shell never needs to stop it explicitly).
+#[tauri::command]
+pub fn start_dns_socks(domain: String, dns_server: String, socks_port: u16) -> Result<(), String> {
+    std::thread::spawn(move || {
+        let _ = crate::dns_tunnel::serve_socks(&domain, &dns_server, socks_port);
+    });
+    Ok(())
+}
+
 pub fn app_handle(handle: &AppHandle) -> AppHandle {
     handle.clone()
 }
