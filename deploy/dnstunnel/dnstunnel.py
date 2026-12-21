@@ -27,7 +27,7 @@ import socket
 import struct
 
 CHUNK = 120
-MAX_TXT = 220
+MAX_TXT = 1000
 PROTO_HEADER = 12
 
 b32encode = base64.b32encode
@@ -113,43 +113,54 @@ def parse_query(packet: bytes) -> tuple[int, str, int]:
 
 
 def build_txt_reply(query: bytes, data: bytes, ttl: int = 60) -> bytes:
-    """TXT answer for a query, echoing the question section."""
+    """TXT answer for a query, split into several TXT records so a single
+    round-trip can carry up to ~1 KB of upstream data (UDP-safe)."""
     query_id, name, qtype = parse_query(query)
-    payload = data[:MAX_TXT]
+    chunks = [data[i : i + 250] for i in range(0, len(data), 250)] or [b""]
     answer_name = encode_labels(name)
-    fixed = struct.pack(">HHIH", 16, 1, ttl, len(payload) + 1)
     header = struct.pack(
         ">HHHHHH",
         query_id,
         0x8580,  # QR + AA + RD + RA, NOERROR (AA marks us authoritative)
         1,
-        1,
+        len(chunks),
         0,
         0,
     )
     question = encode_labels(name) + struct.pack(">HH", qtype, 1)
-    return header + question + answer_name + fixed + bytes([len(payload)]) + payload
+    answers = b""
+    for chunk in chunks:
+        rdata = bytes([len(chunk)]) + chunk
+        answers += answer_name + struct.pack(">HHIH", 16, 1, ttl, len(rdata)) + rdata
+    return header + question + answers
 
 
 def parse_txt_reply(packet: bytes) -> bytes:
-    """First TXT payload from a DNS reply, or b'' when absent."""
-    ancount = struct.unpack(">H", packet[6:8])[0]
+    """Concatenate every TXT record from a DNS reply, or b'' when absent."""
+    try:
+        ancount = struct.unpack(">H", packet[6:8])[0]
+    except struct.error:
+        return b""
     offset = PROTO_HEADER
     try:
         _qname, offset = decode_labels(packet, offset)
     except (ValueError, IndexError):
         return b""
     offset += 4  # qtype + qclass
-    if ancount < 1:
-        return b""
-    _aname, offset = decode_labels(packet, offset)
-    offset += 8  # type + class + ttl
-    rdlength = struct.unpack(">H", packet[offset : offset + 2])[0]
-    offset += 2
-    data = packet[offset : offset + rdlength]
-    if not data:
-        return b""
-    return data[1 : 1 + data[0]]
+    out = b""
+    for _ in range(ancount):
+        try:
+            _aname, offset = decode_labels(packet, offset)
+            offset += 8  # type + class + ttl
+            rdlength = struct.unpack(">H", packet[offset : offset + 2])[0]
+            offset += 2
+            data = packet[offset : offset + rdlength]
+            offset += rdlength
+        except (ValueError, IndexError, struct.error):
+            break
+        if data:
+            out += data[1 : 1 + data[0]]
+    return out
 
 
 def connect_header(host: str, port: int) -> bytes:

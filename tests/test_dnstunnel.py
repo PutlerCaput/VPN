@@ -52,10 +52,17 @@ def test_txt_reply_roundtrip() -> None:
     assert parse_txt_reply(reply) == b"upstream bytes"
 
 
-def test_txt_reply_truncates_to_limit() -> None:
+def test_txt_reply_splits_across_multiple_records() -> None:
     query = build_query("abc.tun.cyberdefency.com")
     reply = build_txt_reply(query, b"x" * 500)
-    assert len(parse_txt_reply(reply)) <= 220
+    assert parse_txt_reply(reply) == b"x" * 500
+
+
+def test_txt_reply_large_payload_roundtrip() -> None:
+    query = build_query("abc.tun.cyberdefency.com")
+    payload = bytes(x % 256 for x in range(1000))
+    reply = build_txt_reply(query, payload)
+    assert parse_txt_reply(reply) == payload
 
 
 def test_connect_header_roundtrip() -> None:
