@@ -35,3 +35,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+
+  - package-ecosystem: gomod
+    directory: /client/mobile/engine
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
