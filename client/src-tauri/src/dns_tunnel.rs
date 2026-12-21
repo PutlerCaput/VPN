@@ -147,11 +147,14 @@ pub fn relay(
     Ok(out)
 }
 
+const RESOLVER_FALLBACKS: [&str; 3] = ["1.1.1.1", "8.8.8.8", "9.9.9.9"];
+
 /// One multiplexed byte stream over the shared DNS tunnel.
 struct DnsStream {
     sock: UdpSocket,
     domain: String,
-    dns_server: String,
+    resolvers: Vec<String>,
+    resolver_index: usize,
     stream_id: String,
     qid: u16,
 }
@@ -161,23 +164,50 @@ impl DnsStream {
         let sock = UdpSocket::bind("0.0.0.0:0").map_err(|error| error.to_string())?;
         sock.set_read_timeout(Some(Duration::from_secs(5)))
             .map_err(|error| error.to_string())?;
+        let mut resolvers = vec![dns_server.to_string()];
+        for resolver in RESOLVER_FALLBACKS {
+            if resolver != dns_server {
+                resolvers.push(resolver.to_string());
+            }
+        }
         Ok(Self {
             sock,
             domain: domain.to_string(),
-            dns_server: dns_server.to_string(),
+            resolvers,
+            resolver_index: 0,
             stream_id,
             qid: 0x1000,
         })
     }
 
     fn roundtrip(&mut self, chunk: &[u8]) -> Result<Vec<u8>, String> {
-        roundtrip(
-            &self.sock,
-            &self.domain,
-            &self.stream_id,
-            &mut self.qid,
-            chunk,
-        )
+        let mut result = Vec::new();
+        for attempt in 0..3 {
+            let resolver = self.resolvers[self.resolver_index % self.resolvers.len()].clone();
+            self.sock
+                .connect((resolver.as_str(), 53))
+                .map_err(|error| error.to_string())?;
+            match roundtrip(
+                &self.sock,
+                &self.domain,
+                &self.stream_id,
+                &mut self.qid,
+                chunk,
+            ) {
+                Ok(data) if !data.is_empty() => {
+                    result = data;
+                    break;
+                }
+                _ => {
+                    // Rotate to the next public resolver on a timeout.
+                    self.resolver_index += 1;
+                    if attempt < 2 {
+                        std::thread::sleep(Duration::from_millis(300));
+                    }
+                }
+            }
+        }
+        Ok(result)
     }
 
     fn connect(&mut self, host: &str, port: u16) -> Result<(), String> {
