@@ -19,6 +19,7 @@ import select
 import socket
 import struct
 import threading
+import time
 
 from deploy.dnstunnel.dnstunnel import (
     build_query,
@@ -44,13 +45,23 @@ class DnsStream:
         self._qid = itertools.count(0x1000)
         self._lock = threading.Lock()
 
-    def _roundtrip(self, chunk: bytes) -> bytes:
+    def _roundtrip(self, chunk: bytes, retries: int = 3) -> bytes:
         name = f"{self.stream_id}.{encode_chunk(chunk)}.{self.domain}"
         qid = next(self._qid) & 0xFFFF
-        with self._lock:
-            self.sock.sendto(build_query(name, qid, qtype=16), (self.dns_server, 53))
-            reply, _peer = self.sock.recvfrom(4096)
-        return parse_txt_reply(reply)
+        for attempt in range(retries):
+            with self._lock:
+                self.sock.sendto(
+                    build_query(name, qid, qtype=16), (self.dns_server, 53)
+                )
+                try:
+                    reply, _peer = self.sock.recvfrom(4096)
+                except TimeoutError:
+                    reply = b""
+            if reply:
+                return parse_txt_reply(reply)
+            if attempt < retries - 1:
+                time.sleep(0.5)
+        return b""
 
     def connect(self, host: str, port: int) -> None:
         self._roundtrip(connect_header(host, port))
@@ -136,9 +147,24 @@ def handle_connection(
         conn.close()
 
 
+def warmup(domain: str, dns_server: str) -> None:
+    """Prime the recursive resolver's delegation cache so the first real
+    connection does not pay the full NS->ns1 recursion (cold resolve)."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    probe.settimeout(3)
+    try:
+        probe.sendto(build_query(domain, 0x0001, qtype=2), (dns_server, 53))
+        probe.recvfrom(4096)
+    except OSError:
+        pass
+    finally:
+        probe.close()
+
+
 def serve(socks_port: int, domain: str, dns_server: str) -> None:
+    warmup(domain, dns_server)
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.settimeout(10)
+    sock.settimeout(5)
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     listener.bind(("127.0.0.1", socks_port))
