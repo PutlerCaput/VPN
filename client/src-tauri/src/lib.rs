@@ -59,7 +59,8 @@ pub fn run() {
             commands::download_update,
             commands::install_update,
             commands::app_version,
-            commands::dns_tunnel
+            commands::dns_tunnel,
+            commands::start_dns_socks
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
