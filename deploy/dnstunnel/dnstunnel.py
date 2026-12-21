@@ -194,7 +194,7 @@ def handle_query(query: bytes, upstream: dict[str, socket.socket]) -> bytes | No
         if data:
             sock.sendall(data)
         try:
-            sock.settimeout(2.0)
+            sock.settimeout(0.5)
             reply = sock.recv(MAX_TXT)
         except TimeoutError:
             reply = b""
