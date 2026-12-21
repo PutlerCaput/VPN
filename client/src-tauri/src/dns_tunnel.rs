@@ -1,0 +1,145 @@
+//! TCP-over-DNS transport (Rust side of the Tauri shell).
+//!
+//! The webview has no UDP socket, so this module talks the same wire format as
+//! `deploy/dnstunnel/dnstunnel.py` (server) and `client/core/dnstunnel.mjs`
+//! (Node): base32 chunks inside TXT queries to a delegated subdomain.
+//!
+//! `relay` is a single-shot connect + send that returns whatever the upstream
+//! sent back. It is the building block for the failover fallback when the
+//! primary transports are all blocked but DNS still resolves.
+
+use std::net::UdpSocket;
+use std::time::Duration;
+
+const ALPHA: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const CHUNK: usize = 120;
+const QTYPE_TXT: u16 = 16;
+
+fn base32_encode(data: &[u8]) -> String {
+    let mut bits = 0u32;
+    let mut value = 0u64;
+    let mut out = String::new();
+    for &byte in data {
+        value = (value << 8) | byte as u64;
+        bits += 8;
+        while bits >= 5 {
+            out.push(ALPHA[((value >> (bits - 5)) & 31) as usize] as char);
+            bits -= 5;
+        }
+    }
+    if bits > 0 {
+        out.push(ALPHA[((value << (5 - bits)) & 31) as usize] as char);
+    }
+    out
+}
+
+fn encode_labels(host: &str) -> Vec<u8> {
+    let mut out = Vec::new();
+    for part in host.split('.') {
+        let raw = part.as_bytes();
+        out.push(raw.len() as u8);
+        out.extend_from_slice(raw);
+    }
+    out.push(0);
+    out
+}
+
+fn build_query(name: &str, id: u16, qtype: u16) -> Vec<u8> {
+    let mut pkt = Vec::with_capacity(12 + name.len() + 16);
+    pkt.extend_from_slice(&id.to_be_bytes());
+    pkt.extend_from_slice(&0x0100u16.to_be_bytes()); // RD
+    pkt.extend_from_slice(&1u16.to_be_bytes()); // qdcount
+    pkt.extend_from_slice(&[0, 0, 0, 0, 0, 0]);
+    pkt.extend_from_slice(&encode_labels(name));
+    pkt.extend_from_slice(&qtype.to_be_bytes());
+    pkt.extend_from_slice(&1u16.to_be_bytes()); // IN
+    pkt
+}
+
+fn parse_txt_reply(packet: &[u8]) -> Vec<u8> {
+    if packet.len() < 12 {
+        return Vec::new();
+    }
+    let ancount = u16::from_be_bytes([packet[6], packet[7]]) as usize;
+    let mut offset = 12usize;
+    // Skip qname labels.
+    while offset < packet.len() && packet[offset] != 0 {
+        let len = packet[offset] as usize;
+        offset = offset.saturating_add(1 + len);
+    }
+    offset = offset.saturating_add(1); // zero octet
+    offset = offset.saturating_add(4); // qtype + qclass
+    if ancount == 0 {
+        return Vec::new();
+    }
+    // Skip the answer name (possibly a compression pointer).
+    if offset < packet.len() && (packet[offset] & 0xc0) == 0xc0 {
+        offset += 2;
+    } else {
+        while offset < packet.len() && packet[offset] != 0 {
+            let len = packet[offset] as usize;
+            offset = offset.saturating_add(1 + len);
+        }
+        offset = offset.saturating_add(1);
+    }
+    offset = offset.saturating_add(8); // type + class + ttl
+    if offset + 2 > packet.len() {
+        return Vec::new();
+    }
+    let rdlength = u16::from_be_bytes([packet[offset], packet[offset + 1]]) as usize;
+    offset += 2;
+    if offset + rdlength > packet.len() {
+        return Vec::new();
+    }
+    let data = &packet[offset..offset + rdlength];
+    let len = data.first().copied().unwrap_or(0) as usize;
+    data.get(1..1 + len).unwrap_or(&[]).to_vec()
+}
+
+fn roundtrip(
+    sock: &UdpSocket,
+    domain: &str,
+    stream: &str,
+    qid: &mut u16,
+    chunk: &[u8],
+) -> Result<Vec<u8>, String> {
+    *qid = qid.wrapping_add(1);
+    let name = format!("{stream}.{}.{domain}", base32_encode(chunk).to_lowercase());
+    let query = build_query(&name, *qid, QTYPE_TXT);
+    sock.send(&query).map_err(|error| format!("dns send: {error}"))?;
+    let mut buf = [0u8; 4096];
+    let n = sock
+        .recv(&mut buf)
+        .map_err(|error| format!("dns recv: {error}"))?;
+    Ok(parse_txt_reply(&buf[..n]))
+}
+
+/// Single-shot relay: open an upstream TCP connection through DNS and send one
+/// payload, returning the upstream response bytes.
+pub fn relay(
+    domain: &str,
+    dns_server: &str,
+    host: &str,
+    port: u16,
+    data: &[u8],
+) -> Result<Vec<u8>, String> {
+    let sock = UdpSocket::bind("0.0.0.0:0").map_err(|error| error.to_string())?;
+    sock.set_read_timeout(Some(Duration::from_secs(8)))
+        .map_err(|error| error.to_string())?;
+    sock.connect((dns_server, 53))
+        .map_err(|error| error.to_string())?;
+    let mut qid = 0x1000u16;
+    // Chunk 0: CONNECT host port.
+    roundtrip(
+        &sock,
+        domain,
+        "00",
+        &mut qid,
+        format!("C {host} {port}").as_bytes(),
+    )?;
+    let mut out = Vec::new();
+    for chunk in data.chunks(CHUNK) {
+        out.extend(roundtrip(&sock, domain, "00", &mut qid, chunk)?);
+    }
+    Ok(out)
+}

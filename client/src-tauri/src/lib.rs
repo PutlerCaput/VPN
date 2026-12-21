@@ -1,4 +1,5 @@
 mod commands;
+mod dns_tunnel;
 
 use std::sync::{atomic::AtomicBool, Mutex};
 
@@ -57,7 +58,8 @@ pub fn run() {
             commands::check_update,
             commands::download_update,
             commands::install_update,
-            commands::app_version
+            commands::app_version,
+            commands::dns_tunnel
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
