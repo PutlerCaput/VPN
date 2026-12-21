@@ -51,7 +51,7 @@ jobs:
         working-directory: client/src-tauri
       - name: Build NSIS installer (tauri-action)
         if: github.event_name != 'pull_request'
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
