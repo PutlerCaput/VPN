@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import secrets
+import select
 import socket
 import struct
 import threading
@@ -114,33 +116,24 @@ def handle_connection(
         return
     conn.sendall(b"\x05\x00\x00\x01\x00\x00\x00\x00\x00\x00")  # success
 
-    def upload() -> None:
-        try:
-            while True:
+    # Single-thread full duplex: alternate between forwarding local bytes and
+    # polling the server, writing every reply back to the client socket.
+    try:
+        while True:
+            readable, _w, _x = select.select([conn], [], [], POLL_INTERVAL)
+            if readable:
                 data = conn.recv(4096)
                 if not data:
                     break
-                stream.send(data)
-        except OSError:
-            pass
-
-    def download() -> None:
-        try:
-            while True:
-                data = stream.poll()
-                if data:
-                    conn.sendall(data)
-                else:
-                    threading.Event().wait(POLL_INTERVAL)
-        except OSError:
-            pass
-
-    up = threading.Thread(target=upload, daemon=True)
-    down = threading.Thread(target=download, daemon=True)
-    up.start()
-    down.start()
-    up.join()
-    conn.close()
+                reply = stream.send(data)
+            else:
+                reply = stream.poll()
+            if reply:
+                conn.sendall(reply)
+    except OSError:
+        pass
+    finally:
+        conn.close()
 
 
 def serve(socks_port: int, domain: str, dns_server: str) -> None:
@@ -150,12 +143,11 @@ def serve(socks_port: int, domain: str, dns_server: str) -> None:
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     listener.bind(("127.0.0.1", socks_port))
     listener.listen(64)
-    stream_ids = itertools.count(1)
     while True:
         conn, _addr = listener.accept()
         threading.Thread(
             target=handle_connection,
-            args=(conn, sock, domain, dns_server, f"{next(stream_ids):02x}"),
+            args=(conn, sock, domain, dns_server, secrets.token_hex(2)),
             daemon=True,
         ).start()
 

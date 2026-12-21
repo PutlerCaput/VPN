@@ -192,10 +192,19 @@ def handle_query(query: bytes, upstream: dict[str, socket.socket]) -> bytes | No
         upstream[stream_id] = sock
     else:
         if data:
-            sock.sendall(data)
+            try:
+                sock.sendall(data)
+            except OSError:
+                sock.close()
+                upstream.pop(stream_id, None)
+                return None
         try:
             sock.settimeout(0.5)
             reply = sock.recv(MAX_TXT)
+            if not reply:  # upstream closed (EOF)
+                sock.close()
+                upstream.pop(stream_id, None)
+                reply = b""
         except TimeoutError:
             reply = b""
     return build_txt_reply(query, reply)
