@@ -64,16 +64,36 @@ def encode_labels(host: str) -> bytes:
 
 
 def decode_labels(packet: bytes, offset: int) -> tuple[str, int]:
-    """Read a (non-compressed) name from a DNS packet; returns (name, next)."""
+    """Read a (possibly compressed) name; returns (name, next-offset-after-name).
+
+    Recursive resolvers compress repeated names with 0xC0 pointers, so the
+    parser follows pointers while returning the offset right after the first
+    name occurrence in the packet.
+    """
     labels: list[str] = []
+    end: int | None = None
     while True:
+        if offset >= len(packet):
+            raise IndexError("name runs past packet end")
         length = packet[offset]
         if length == 0:
-            return ".".join(labels), offset + 1
-        if length & 0xC0:
-            raise ValueError("compressed names are not supported")
+            offset += 1
+            if end is None:
+                end = offset
+            break
+        if length & 0xC0 == 0xC0:
+            if offset + 1 >= len(packet):
+                raise IndexError("truncated compression pointer")
+            pointer = ((length & 0x3F) << 8) | packet[offset + 1]
+            if end is None:
+                end = offset + 2
+            offset = pointer
+            continue
+        if offset + 1 + length > len(packet):
+            raise IndexError("label runs past packet end")
         labels.append(packet[offset + 1 : offset + 1 + length].decode("ascii"))
         offset += 1 + length
+    return ".".join(labels), end
 
 
 def build_query(name: str, query_id: int = 0x4242, qtype: int = 1) -> bytes:
@@ -101,7 +121,7 @@ def build_txt_reply(query: bytes, data: bytes, ttl: int = 60) -> bytes:
     header = struct.pack(
         ">HHHHHH",
         query_id,
-        0x8180,  # QR + RD + RA, NOERROR
+        0x8580,  # QR + AA + RD + RA, NOERROR (AA marks us authoritative)
         1,
         1,
         0,
@@ -146,40 +166,65 @@ def parse_connect_header(data: bytes) -> tuple[str, int]:
     return parts[1], int(parts[2])
 
 
-def handle_query(query: bytes, upstream: dict[int, socket.socket]) -> bytes | None:
+def handle_query(query: bytes, upstream: dict[str, socket.socket]) -> bytes | None:
     """Server-side handler: open upstream on chunk 0, relay data both ways.
 
     ``upstream`` maps query_id -> open socket so sequential chunks reuse it.
     Returns None when the query must be ignored (no reply sent).
     """
     try:
-        query_id, name, _qtype = parse_query(query)
-        sub = name.split(".", 1)[0]
-        data = decode_chunk(sub)
+        _query_id, name, _qtype = parse_query(query)
+        labels = name.split(".")
+        # qname = <stream_id>.<base32(payload)>.<domain>: the stream id survives
+        # recursive resolvers, unlike the transaction id which is regenerated
+        # at every hop.
+        stream_id = labels[0]
+        data = decode_chunk(labels[1])
     except (ValueError, UnicodeError, IndexError, struct.error):
         return None
-    sock = upstream.get(query_id)
+    sock = upstream.get(stream_id)
     reply = b""
     if sock is None:
         if not data.startswith(b"C "):
             return None
         host, port = parse_connect_header(data)
         sock = socket.create_connection((host, port), timeout=10)
-        upstream[query_id] = sock
+        upstream[stream_id] = sock
     else:
         if data:
             sock.sendall(data)
         try:
-            sock.settimeout(0.5)
+            sock.settimeout(2.0)
             reply = sock.recv(MAX_TXT)
         except TimeoutError:
             reply = b""
     return build_txt_reply(query, reply)
 
 
+def build_authority_reply(query: bytes, *, soa: bool = False) -> bytes:
+    """NS/SOA answer for the delegated apex, so recursive resolvers accept the
+    delegation instead of marking it lame (which turns into SERVFAIL)."""
+    query_id, name, qtype = parse_query(query)
+    zone = encode_labels("tun.cyberdefency.com")
+    if soa:
+        rdata = (
+            encode_labels("ns1.cyberdefency.com")
+            + encode_labels("hostmaster.cyberdefency.com")
+            + struct.pack(">IIIII", 2026122101, 3600, 600, 86400, 60)
+        )
+        rtype = 6
+    else:
+        rdata = encode_labels("ns1.cyberdefency.com")
+        rtype = 2
+    header = struct.pack(">HHHHHH", query_id, 0x8580, 1, 0, 1, 0)
+    question = encode_labels(name) + struct.pack(">HH", qtype, 1)
+    authority = zone + struct.pack(">HHIH", rtype, 1, 60, len(rdata)) + rdata
+    return header + question + authority
+
+
 def serve(domain: str, bind: str = "0.0.0.0", port: int = 53) -> None:  # noqa: S104  # nosec B104
     """Authoritative DNS server loop for the delegated subdomain."""
-    upstream: dict[int, socket.socket] = {}
+    upstream: dict[str, socket.socket] = {}
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     # systemd-resolved binds 127.0.0.53:53 on the same box; without
     # SO_REUSEADDR the wildcard bind fails with EADDRINUSE.
@@ -188,8 +233,15 @@ def serve(domain: str, bind: str = "0.0.0.0", port: int = 53) -> None:  # noqa: 
     while True:
         packet, peer = sock.recvfrom(4096)
         try:
-            _, name, _ = parse_query(packet)
+            _qid, name, qtype = parse_query(packet)
         except (ValueError, IndexError):
+            continue
+        # Answer NS/SOA for the apex so resolvers accept the delegation.
+        if name == domain:
+            if qtype == 2:
+                sock.sendto(build_authority_reply(packet), peer)
+            elif qtype == 6:
+                sock.sendto(build_authority_reply(packet, soa=True), peer)
             continue
         if not name.endswith(domain):
             continue
@@ -208,15 +260,20 @@ class DnsTunnel:
         self.domain = domain
         self.dns_server = dns_server
         self.timeout = timeout
-        # One stream uses one query id, so the server can key its upstream
-        # socket table by id (single-stream prototype).
+        # One stream uses one stream-id label, so the server can key its
+        # upstream socket table by it across recursive resolvers (single-stream
+        # prototype).
+        self._stream = "00"
         self._qid = 0x1000
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.settimeout(timeout)
 
     def _roundtrip(self, chunk: bytes) -> bytes:
-        name = encode_chunk(chunk) + "." + self.domain
-        self._sock.sendto(build_query(name, self._qid), (self.dns_server, 53))
+        name = f"{self._stream}.{encode_chunk(chunk)}.{self.domain}"
+        self._qid = (self._qid + 1) & 0xFFFF
+        self._sock.sendto(
+            build_query(name, self._qid, qtype=16), (self.dns_server, 53)
+        )
         reply, _peer = self._sock.recvfrom(4096)
         return parse_txt_reply(reply)
 
