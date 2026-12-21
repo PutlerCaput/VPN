@@ -199,7 +199,7 @@ def handle_query(query: bytes, upstream: dict[str, socket.socket]) -> bytes | No
                 upstream.pop(stream_id, None)
                 return None
         try:
-            sock.settimeout(0.5)
+            sock.settimeout(2.0)
             reply = sock.recv(MAX_TXT)
             if not reply:  # upstream closed (EOF)
                 sock.close()
