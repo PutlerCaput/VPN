@@ -69,31 +69,33 @@ fn parse_txt_reply(packet: &[u8]) -> Vec<u8> {
     }
     offset = offset.saturating_add(1); // zero octet
     offset = offset.saturating_add(4); // qtype + qclass
-    if ancount == 0 {
-        return Vec::new();
-    }
-    // Skip the answer name (possibly a compression pointer).
-    if offset < packet.len() && (packet[offset] & 0xc0) == 0xc0 {
-        offset += 2;
-    } else {
-        while offset < packet.len() && packet[offset] != 0 {
-            let len = packet[offset] as usize;
-            offset = offset.saturating_add(1 + len);
+    let mut out = Vec::new();
+    for _ in 0..ancount {
+        // Skip the answer name (possibly a compression pointer).
+        if offset < packet.len() && (packet[offset] & 0xc0) == 0xc0 {
+            offset += 2;
+        } else {
+            while offset < packet.len() && packet[offset] != 0 {
+                let len = packet[offset] as usize;
+                offset = offset.saturating_add(1 + len);
+            }
+            offset = offset.saturating_add(1);
         }
-        offset = offset.saturating_add(1);
+        offset = offset.saturating_add(8); // type + class + ttl
+        if offset + 2 > packet.len() {
+            break;
+        }
+        let rdlength = u16::from_be_bytes([packet[offset], packet[offset + 1]]) as usize;
+        offset += 2;
+        if offset + rdlength > packet.len() {
+            break;
+        }
+        let data = &packet[offset..offset + rdlength];
+        offset += rdlength;
+        let len = data.first().copied().unwrap_or(0) as usize;
+        out.extend_from_slice(data.get(1..1 + len).unwrap_or(&[]));
     }
-    offset = offset.saturating_add(8); // type + class + ttl
-    if offset + 2 > packet.len() {
-        return Vec::new();
-    }
-    let rdlength = u16::from_be_bytes([packet[offset], packet[offset + 1]]) as usize;
-    offset += 2;
-    if offset + rdlength > packet.len() {
-        return Vec::new();
-    }
-    let data = &packet[offset..offset + rdlength];
-    let len = data.first().copied().unwrap_or(0) as usize;
-    data.get(1..1 + len).unwrap_or(&[]).to_vec()
+    out
 }
 
 fn roundtrip(

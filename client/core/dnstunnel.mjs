@@ -115,17 +115,24 @@ export function parseTxtReply(packet) {
   // skip qname
   while (packet[offset] !== 0) offset += 1 + packet[offset];
   offset += 1 + 4; // qname + qtype/qclass
-  if (ancount < 1) return Buffer.alloc(0);
-  // skip answer name (may be a pointer)
-  if ((packet[offset] & 0xc0) === 0xc0) offset += 2;
-  else while (packet[offset] !== 0) offset += 1 + packet[offset], offset++;
-  offset += 8; // type + class + ttl
-  const rdlength = packet.readUInt16BE(offset);
-  offset += 2;
-  const data = packet.subarray(offset, offset + rdlength);
-  if (data.length === 0) return Buffer.alloc(0);
-  const len = data[0];
-  return data.subarray(1, 1 + len);
+  let out = Buffer.alloc(0);
+  for (let i = 0; i < ancount; i++) {
+    // skip answer name (may be a pointer)
+    if ((packet[offset] & 0xc0) === 0xc0) offset += 2;
+    else {
+      while (packet[offset] !== 0) offset += 1 + packet[offset];
+      offset += 1;
+    }
+    offset += 8; // type + class + ttl
+    const rdlength = packet.readUInt16BE(offset);
+    offset += 2;
+    const data = packet.subarray(offset, offset + rdlength);
+    offset += rdlength;
+    if (data.length > 0) {
+      out = Buffer.concat([out, data.subarray(1, 1 + data[0])]);
+    }
+  }
+  return out;
 }
 
 export function connectHeader(host, port) {
