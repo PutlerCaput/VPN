@@ -191,29 +191,22 @@ async function failover() {
 }
 
 // Last-resort channel: when every primary transport is blocked but plain DNS
-// still resolves, probe the TCP-over-DNS tunnel via the Rust `dns_tunnel`
-// command. A single-shot relay (not a full SOCKS proxy), so it confirms the
-// channel is alive rather than replacing the VPN wholesale.
+// still resolves, start the local SOCKS5-over-DNS proxy via the Rust command so
+// the user (or any app) can route through 127.0.0.1:1080.
 async function tryDnsFallback() {
   if (!invoke) {
     setStatus("Все транспорты недоступны.", "err");
     return;
   }
-  setStatus("Проверяю аварийный канал через DNS…", "warn");
+  setStatus("Поднимаю аварийный канал через DNS…", "warn");
   try {
-    const reply = await invoke("dns_tunnel", {
+    await invoke("start_dns_socks", {
       domain: "tun.cyberdefency.com",
       dnsServer: "1.1.1.1",
-      host: "example.com",
-      port: 80,
-      data: "GET / HTTP/1.0\r\nHost: example.com\r\n\r\n",
+      socksPort: 1080,
     });
-    if (reply && /HTTP\/\d|200 OK|301|302/.test(reply)) {
-      setStatus("Аварийный канал через DNS работает.", "ok");
-      logLine("DNS-туннель: ответ от example.com получен");
-    } else {
-      setStatus("Все транспорты недоступны, DNS-канал пуст.", "err");
-    }
+    setStatus("Аварийный SOCKS-прокси запущен: 127.0.0.1:1080", "ok");
+    logLine("DNS-туннель: SOCKS5-прокси доступен на 127.0.0.1:1080");
   } catch (e) {
     logLine("DNS-туннель недоступен: " + e);
     setStatus("Все транспорты и DNS-канал недоступны.", "err");
