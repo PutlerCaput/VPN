@@ -402,6 +402,21 @@ pub fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
+/// Fallback transport: relay one payload through the TCP-over-DNS tunnel and
+/// return the upstream response (lossy UTF-8). Used when the primary transports
+/// are all blocked but DNS still resolves.
+#[tauri::command]
+pub fn dns_tunnel(
+    domain: String,
+    dns_server: String,
+    host: String,
+    port: u16,
+    data: String,
+) -> Result<String, String> {
+    let bytes = crate::dns_tunnel::relay(&domain, &dns_server, &host, port, data.as_bytes())?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
 pub fn app_handle(handle: &AppHandle) -> AppHandle {
     handle.clone()
 }
