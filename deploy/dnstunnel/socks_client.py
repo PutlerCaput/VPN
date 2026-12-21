@@ -30,6 +30,8 @@ from deploy.dnstunnel.dnstunnel import (
 
 POLL_INTERVAL = 0.25
 CHUNK = 120
+# Public resolvers tried in order when the configured one times out.
+RESOLVER_FALLBACKS = ("1.1.1.1", "8.8.8.8", "9.9.9.9")
 
 
 class DnsStream:
@@ -40,7 +42,10 @@ class DnsStream:
     ):
         self.sock = sock
         self.domain = domain
-        self.dns_server = dns_server
+        self.resolvers = [dns_server] + [
+            r for r in RESOLVER_FALLBACKS if r != dns_server
+        ]
+        self._resolver_index = 0
         self.stream_id = stream_id
         self._qid = itertools.count(0x1000)
         self._lock = threading.Lock()
@@ -49,18 +54,19 @@ class DnsStream:
         name = f"{self.stream_id}.{encode_chunk(chunk)}.{self.domain}"
         qid = next(self._qid) & 0xFFFF
         for attempt in range(retries):
+            resolver = self.resolvers[self._resolver_index % len(self.resolvers)]
             with self._lock:
-                self.sock.sendto(
-                    build_query(name, qid, qtype=16), (self.dns_server, 53)
-                )
+                self.sock.sendto(build_query(name, qid, qtype=16), (resolver, 53))
                 try:
                     reply, _peer = self.sock.recvfrom(4096)
                 except TimeoutError:
                     reply = b""
             if reply:
                 return parse_txt_reply(reply)
+            # Rotate to the next public resolver on a timeout/empty reply.
+            self._resolver_index += 1
             if attempt < retries - 1:
-                time.sleep(0.5)
+                time.sleep(0.3)
         return b""
 
     def connect(self, host: str, port: int) -> None:

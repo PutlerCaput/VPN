@@ -141,3 +141,57 @@ WireGuard, bot по-прежнему доступен с хоста на `127.0.
 тестов. Не удалять `panel`, `sub`, почту и существующие записи зоны. Если меняли
 nameservers или DS, возвращайте сохранённые значения у регистратора поэтапно и
 проверяйте DNSSEC, иначе домен может не разрешаться.
+
+## Актуальное состояние зоны (декабрь 2026)
+
+Зона `cyberdefency.com` активна, NS — `mario/phoenix.ns.cloudflare.com`,
+SSL/TLS — `full`, DNSSEC — `disabled` (не включать: наш `tun`-NS не подписывает
+зону, иначе публичные резолверы начнут возвращать SERVFAIL на поддомены).
+
+### DNS-записи
+
+| Имя | Тип | Значение | Proxy |
+|---|---|---|---|
+| `@`, `www`, `sub`, `ns1` | A | `62.182.198.227` | DNS only |
+| `panel` | A | `89.125.210.172` | Proxied |
+| `app` | CNAME | `<tunnel-id>.cfargotunnel.com` | Proxied |
+| `releases` | CNAME | R2 custom domain (`cyberdefency-release`) | Proxied, **генерируется Cloudflare** |
+| `tun` | NS | `ns1.cyberdefency.com` | — |
+| `send`, `rsend` | CNAME | `send/rsend.forge.rmta.net` | DNS only |
+| `@` | MX ×5 | `aspmx.l.google.com` (1), `alt1/alt2` (5), `alt3/alt4` (10) | — |
+| `@` | TXT | Google verification, Yandex verification | — |
+| `resend._domainkey` | TXT | Resend DKIM | — |
+
+Дубликат `yandex.cyberdefency.com` TXT удалён (верификация осталась на `@`).
+
+### R2 (`releases.cyberdefency.com`)
+
+- Бакет `cyberdefency-release`, account id `c2d2ec473f1773d31bb77552c6faccdb`,
+  S3-endpoint `https://c2d2ec473f1773d31bb77552c6faccdb.r2.cloudflarestorage.com`.
+- `releases.cyberdefency.com` — R2 custom domain: запись создана Cloudflare и
+  **не редактируется через DNS API** (ошибка `1052`, менять только в R2 → Settings →
+  Custom Domains).
+- Файлы: `latest.json`, `cyberdefency-setup.exe` (заливаются через S3 SigV4).
+- Публичный доступ проверять: `curl -I https://releases.cyberdefency.com/latest.json`
+  (ожидается 200).
+
+### DNS-туннель (`tun.cyberdefency.com`)
+
+- Поддомен `tun` делегирован NS на `ns1.cyberdefency.com` = `62.182.198.227`.
+- Сервер: `deploy/dnstunnel/dnstunnel.py` (systemd `dnstunnel.service`, UDP/53,
+  multi-TXT, SOA/NS authority, EOF-close).
+- Клиенты: `client/core/dnstunnel.mjs` (Node), `client/src-tauri/src/dns_tunnel.rs`
+  (Rust: single-shot + SOCKS5 `start_dns_socks`), `deploy/dnstunnel/socks_client.py`
+  (эталонный SOCKS5-клиент, авто-выбор резолверов 1.1.1.1 → 8.8.8.8 → 9.9.9.9).
+- В UI `client/ui/app.js` при полном провале транспортов запускает
+  `start_dns_socks` на `127.0.0.1:1080`.
+
+### Секреты
+
+Секреты в Git **не хранятся** (репозиторий публичный). Ключи лежат только в:
+
+- GitHub Actions secrets (например, `CLOUDFLARE_API_TOKEN` для wrangler);
+- локальный `.ssh-dsh/` (в `.gitignore`) для ручных операций;
+- приватные R2 S3-ключи создаются в Cloudflare R2 → Manage API Tokens
+  (право `Object Read & Write` на бакет `cyberdefency-release`).
+
