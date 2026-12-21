@@ -271,9 +271,7 @@ class DnsTunnel:
     def _roundtrip(self, chunk: bytes) -> bytes:
         name = f"{self._stream}.{encode_chunk(chunk)}.{self.domain}"
         self._qid = (self._qid + 1) & 0xFFFF
-        self._sock.sendto(
-            build_query(name, self._qid, qtype=16), (self.dns_server, 53)
-        )
+        self._sock.sendto(build_query(name, self._qid, qtype=16), (self.dns_server, 53))
         reply, _peer = self._sock.recvfrom(4096)
         return parse_txt_reply(reply)
 
