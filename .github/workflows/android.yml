@@ -56,7 +56,12 @@ jobs:
           go install golang.org/x/mobile/cmd/gobind@latest
           gomobile init
           mkdir -p ../app/android/app/libs
+          # wlynxg/anet (via pion/transport stdnet) uses //go:linkname to
+          # net.zoneCache, which Go 1.23+ rejects unless the linker check is
+          # disabled. Without this, the Android link fails with:
+          #   link: github.com/wlynxg/anet: invalid reference to net.zoneCache
           gomobile bind -target=android/arm64 -androidapi 26 \
+            -ldflags "-checklinkname=0" \
             -o ../app/android/app/libs/libxray.aar .
 
       - name: Download geo databases
